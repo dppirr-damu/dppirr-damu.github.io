@@ -278,6 +278,110 @@
   .sw-fact { background: var(--pine); }
   .sw-plan { background: var(--track); }
 
+  /* ================= Дашборд программы ================= */
+  .dash-lead {
+    margin: 4px 0 18px; background: var(--green-bg); border-radius: var(--radius);
+    padding: 14px 18px; font-size: 15px; line-height: 1.5; color: var(--pine); font-weight: 600;
+  }
+  .dash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .dk {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px 13px; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  }
+  .dk-value { font-family: var(--font-display); font-size: 30px; font-weight: 800; line-height: 1.1; color: var(--ink);
+    font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .dk-value.txt { font-size: 18px; line-height: 1.25; }
+  .dk-label { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+  .dk.hero { background: var(--pine); border-color: var(--pine); }
+  .dk.hero .dk-value { color: #fff; font-size: 40px; }
+  .dk.hero .dk-label { color: #C9E3B0; }
+
+  .dash-block { margin-top: 26px; }
+  .dash-h { font-family: var(--font-display); font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: baseline; gap: 10px; }
+  .dash-h .hint { font-size: 12px; font-weight: 400; color: var(--muted); }
+
+  /* Этапы — горизонтальная шкала */
+  .stepper { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 16px 14px; }
+  .step { position: relative; padding: 0 10px; text-align: center; min-width: 0; }
+  .step::before { content: ""; position: absolute; top: 9px; left: 0; right: 50%; height: 2px; background: var(--line); }
+  .step::after { content: ""; position: absolute; top: 9px; left: 50%; right: 0; height: 2px; background: var(--line); }
+  .step:first-child::before, .step:last-child::after { display: none; }
+  .step.done::before, .step.done::after, .step.now::before { background: var(--green); }
+  .step-dot { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; margin: 0 auto 8px;
+    background: #fff; border: 2px solid #C9CFC4; display: grid; place-items: center; font-size: 11px; color: #fff; font-weight: 700; }
+  .step.done .step-dot { background: var(--green); border-color: var(--green); }
+  .step.now .step-dot { background: var(--lime); border-color: var(--lime); box-shadow: 0 0 0 4px rgba(124,179,66,.22); }
+  .step-name { font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+  .step.next .step-name { color: var(--muted); font-weight: 500; }
+  .step-state { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .step.now .step-state { color: var(--amber); font-weight: 700; }
+  .step-date { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-feature-settings: "tnum" 1; overflow-wrap: anywhere; }
+
+  /* Графики — сетка */
+  .dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .dash-grid > .chart-card { margin-top: 0; }
+  .dash-grid > .chart-card.wide { grid-column: 1 / -1; }
+  .viz-row { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; align-items: center; gap: 10px; padding: 5px 0; }
+  .viz-label { font-size: 12.5px; line-height: 1.3; }
+  .viz-track { height: 14px; border-radius: 4px; position: relative; }
+  .viz-bar { height: 100%; background: var(--pine); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .viz-val { font-size: 12.5px; font-weight: 700; text-align: right; white-space: nowrap; font-feature-settings: "tnum" 1; }
+  .viz-val .sub { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  /* Воронка: бары по центру, ширина — доля от первого шага */
+  .funnel-row { display: grid; grid-template-columns: minmax(110px, 36%) 1fr; gap: 12px; align-items: center; padding: 4px 0; }
+  .funnel-track { display: flex; justify-content: center; }
+  .funnel-bar { height: 34px; border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    color: #fff; font-weight: 700; font-size: 14px; min-width: 84px; white-space: nowrap; font-feature-settings: "tnum" 1; }
+  .funnel-bar .sub { font-weight: 500; font-size: 11.5px; opacity: .85; }
+  .funnel-bar.light { color: var(--pine); }
+  /* Доли: высокая сегментированная полоса */
+  .seg { display: flex; gap: 2px; height: 46px; margin: 6px 0 12px; }
+  .seg-part { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 13px;
+    min-width: 6px; overflow: hidden; white-space: nowrap; font-feature-settings: "tnum" 1; }
+  .seg-part:first-child { border-radius: 4px 0 0 4px; }
+  .seg-part:last-child { border-radius: 0 4px 4px 0; }
+  .seg-part:only-child { border-radius: 4px; }
+  .seg-part.light { color: var(--pine); }
+  .seg-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; }
+  .seg-legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .seg-legend b { font-feature-settings: "tnum" 1; }
+
+  .sched-row { display: grid; grid-template-columns: 6.6em minmax(90px, 30%) 1fr auto; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .sched-row:last-child { border-bottom: none; }
+  .sched-date { font-size: 12px; line-height: 1.3; color: var(--muted); font-feature-settings: "tnum" 1; }
+  .sched-row.past .sched-date { color: var(--green); font-weight: 600; }
+  @media (max-width: 760px) { .sched-row { grid-template-columns: auto 1fr auto; } .sched-row .viz-track { grid-column: 1 / -1; grid-row: 2; } }
+
+  /* Факты (география и пр.) */
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .fact { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 14px; min-width: 0; }
+  .fact-label { font-size: 11.5px; color: var(--muted); }
+  .fact-value { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.35; overflow-wrap: anywhere; }
+
+  /* Подробный текст — свёрнут */
+  .more-box { margin-top: 26px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+  .more-box > summary { list-style: none; cursor: pointer; padding: 13px 18px; font-weight: 600; font-size: 13.5px; display: flex; gap: 8px; align-items: center; }
+  .more-box > summary::-webkit-details-marker { display: none; }
+  .more-box > summary::before { content: "▸"; color: var(--muted); transition: transform .15s ease; }
+  .more-box[open] > summary::before { transform: rotate(90deg); }
+  .more-box .progress-list { padding: 0 18px 16px; margin-top: 0; }
+  .more-box .progress-list li { white-space: pre-line; }
+  .prog-desc.short { margin-top: 6px; }
+
+  @media (max-width: 760px) {
+    .dash-grid { grid-template-columns: 1fr; }
+    .stepper { grid-auto-flow: row; grid-auto-columns: auto; text-align: left; padding: 14px; gap: 12px; }
+    .step { text-align: left; padding: 0 0 0 30px; }
+    .step::before, .step::after { display: none; }
+    .step-dot { position: absolute; left: 0; top: 0; margin: 0; }
+    .dk-value { font-size: 24px; }
+    .dk.hero .dk-value { font-size: 30px; }
+    .viz-row { grid-template-columns: 1fr auto; }
+    .viz-row .viz-track { grid-column: 1 / -1; grid-row: 2; }
+    .funnel-row { grid-template-columns: 1fr; gap: 4px; }
+  }
+
   .conclusion {
     margin-top: 14px;
     background: var(--green-bg); border-left: 3px solid var(--lime);
@@ -1693,8 +1797,8 @@ function chartsOf(p) {
   const list = (p.charts || []).slice();
   if ((p.regions || []).length) list.unshift({ title: p.regionsTitle || "Распределение по регионам", items: p.regions });
   return list.map((c) => {
-    const items = (c.items || []).map(([n, v]) => ({ n, raw: v, v: parseNum(v) })).filter((o) => F(o.n) && o.v !== null);
-    return { title: F(c.title) || "Разрез", items };
+    const items = (c.items || []).map(([n, v, d]) => ({ n, raw: v, v: parseNum(v), d: F(d) })).filter((o) => F(o.n) && o.v !== null);
+    return { title: F(c.title) || "Разрез", items, kind: c.kind || "bars" };
   }).filter((c) => c.items.length);
 }
 
@@ -1713,6 +1817,122 @@ function renderBreakdown(p, c) {
     <div class="chart-sub">${esc(p.name)} · данные на ${esc(state.date)}</div>
     ${rows}</div>`;
 }
+/* ---- Дашборд программы: формы графиков ----
+   bars   — ранжированные горизонтальные полосы, один цвет;
+   funnel — воронка: шаги по порядку, ширина = доля от первого шага;
+   share  — доли целого: высокая сегментированная полоса с подписями и легендой.
+   Цвета частей — последовательная зелёная шкала (тёмный → светлый), с подписями. */
+const SEQ = ["#1E4634", "#2E7D4F", "#5E9E6E", "#94C29E", "#C6DFCB", "#E3EFE5"];
+const LIGHT_FROM = 3; // с этого оттенка текст на заливке — тёмный
+const pctOf = (v, t) => (t ? Math.round((v / t) * 100) : 0);
+
+function vizBars(c) {
+  const max = Math.max(...c.items.map((o) => o.v)) || 1;
+  return c.items.map((o) => `
+      <div class="viz-row" title="${esc(o.n)}: ${esc(fmt(o.v))}">
+        <div class="viz-label">${esc(o.n)}</div>
+        <div class="viz-track" role="img" aria-label="${esc(o.n)}: ${esc(fmt(o.v))}">
+          <div class="viz-bar" style="width:${(o.v / max * 100).toFixed(1)}%"></div></div>
+        <div class="viz-val">${esc(fmt(o.v))}</div>
+      </div>`).join("");
+}
+function vizFunnel(c) {
+  const first = c.items[0].v || 1;
+  return c.items.map((o, k) => {
+    const w = Math.max(14, Math.min(100, (o.v / first) * 100));
+    const col = SEQ[Math.min(k, SEQ.length - 1)];
+    return `
+      <div class="funnel-row" title="${esc(o.n)}: ${esc(fmt(o.v))}${k ? ` (${pctOf(o.v, first)}% от первого шага)` : ""}">
+        <div class="viz-label">${esc(o.n)}</div>
+        <div class="funnel-track"><div class="funnel-bar${k >= LIGHT_FROM ? " light" : ""}" style="width:${w.toFixed(1)}%;background:${col}">
+          ${esc(fmt(o.v))}${k ? `<span class="sub">${pctOf(o.v, first)}%</span>` : ""}</div></div>
+      </div>`;
+  }).join("");
+}
+function vizShare(c) {
+  const items = c.items.slice(0, SEQ.length);
+  const total = items.reduce((a, o) => a + o.v, 0) || 1;
+  const parts = items.map((o, k) => {
+    const pct = (o.v / total) * 100;
+    const label = pct >= 9 ? `${fmt(o.v)}` : "";
+    return `<div class="seg-part${k >= LIGHT_FROM ? " light" : ""}" style="flex:${o.v} 1 0;background:${SEQ[k]}" title="${esc(o.n)}: ${esc(fmt(o.v))} (${Math.round(pct)}%)">${label}</div>`;
+  }).join("");
+  const legend = items.map((o, k) =>
+    `<span><span class="sw" style="background:${SEQ[k]};${k >= 4 ? "box-shadow:inset 0 0 0 1px #B7C9BA;" : ""}"></span>${esc(o.n)} — <b>${esc(fmt(o.v))}</b> (${Math.round((o.v / total) * 100)}%)</span>`).join("");
+  return `<div class="seg" role="img" aria-label="${esc(c.title)}">${parts}</div><div class="seg-legend">${legend}</div>
+    <div class="chart-sub" style="margin:8px 0 0">Всего: ${esc(fmt(total))}</div>`;
+}
+/* График событий: дата (колонка D), событие, число; прошедшие отмечены ✓ */
+function parseRuDate(t) {
+  const m = String(t || "").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/g);
+  if (!m) return null;
+  const [d, mo, y] = m[m.length - 1].split(".").map(Number);
+  return new Date(y, mo - 1, d);
+}
+function vizSchedule(c) {
+  const max = Math.max(...c.items.map((o) => o.v)) || 1;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return c.items.map((o) => {
+    const dt = parseRuDate(o.d);
+    const past = dt && dt <= today;
+    return `
+      <div class="sched-row${past ? " past" : ""}" title="${esc(o.n)}: ${esc(fmt(o.v))}${o.d ? " · " + esc(o.d) : ""}">
+        <div class="sched-date">${past ? "✓ " : ""}${esc(o.d || "—")}</div>
+        <div class="viz-label">${esc(o.n)}</div>
+        <div class="viz-track"><div class="viz-bar" style="width:${(o.v / max * 100).toFixed(1)}%"></div></div>
+        <div class="viz-val">${esc(fmt(o.v))}</div>
+      </div>`;
+  }).join("");
+}
+function renderChartCard(p, c) {
+  const body = c.kind === "funnel"
+    ? vizFunnel(c) + `<div class="chart-sub" style="margin:8px 0 0">% — доля от первого шага</div>`
+    : c.kind === "share" ? vizShare(c) : c.kind === "schedule" ? vizSchedule(c) : vizBars(c);
+  const wide = c.kind === "bars" && c.items.length > 8;
+  return `<div class="chart-card${wide ? " wide" : ""}">
+    <div class="chart-title">${esc(c.title)}</div>
+    <div class="chart-sub">${esc(p.name)} · данные на ${esc(state.date)}</div>
+    ${body}</div>`;
+}
+/* Плитки показателей: первая — главная. Длинные текстовые значения — мельче. */
+function renderKpiTiles(p) {
+  const rows = (p.reach || []).filter((r) => F(r[1]));
+  if (!rows.length) return "";
+  return `<div class="dash-kpis">${rows.map((r, k) => {
+    const v = String(r[1]);
+    const isTxt = v.length > 9;
+    return `<div class="dk${k === 0 ? " hero" : ""}"><div class="dk-value${isTxt ? " txt" : ""}">${esc(v)}</div><div class="dk-label">${esc(r[0])}</div></div>`;
+  }).join("")}</div>`;
+}
+function renderStepper(p) {
+  const st = (p.stages || []).filter((x) => F(x.name));
+  if (!st.length) return "";
+  return `<div class="dash-block"><div class="dash-h">Этапы</div>
+    <div class="stepper">${st.map((x) => `
+      <div class="step ${esc(x.state)}">
+        <div class="step-dot">${x.state === "done" ? "✓" : ""}</div>
+        <div class="step-name">${esc(x.name)}</div>
+        <div class="step-state">${STAGE_LABEL[x.state] || ""}</div>
+        ${F(x.date) ? `<div class="step-date">${esc(x.date)}</div>` : ""}
+      </div>`).join("")}</div></div>`;
+}
+function renderFacts(p) {
+  const rows = (p.geo || []).filter((r) => F(r[1]));
+  if (!rows.length) return "";
+  return `<div class="dash-block"><div class="dash-h">География и условия</div>
+    <div class="facts">${rows.map((r) => `<div class="fact"><div class="fact-label">${esc(r[0])}</div><div class="fact-value">${esc(r[1])}</div></div>`).join("")}</div></div>`;
+}
+function renderDashCharts(p) {
+  const cs = chartsOf(p);
+  if (!cs.length) return "";
+  /* Нечётное число графиков — последний на всю ширину, без пустой клетки */
+  const html = cs.map((c, k) => {
+    const card = renderChartCard(p, c);
+    return k === cs.length - 1 && cs.length % 2 === 1 ? card.replace('class="chart-card"', 'class="chart-card wide"') : card;
+  }).join("");
+  return `<div class="dash-block"><div class="dash-h">Графики</div><div class="dash-grid">${html}</div></div>`;
+}
+
 function renderCharts(p) {
   const cs = chartsOf(p);
   if (!cs.length) {
@@ -2059,27 +2279,16 @@ function renderProgram(i) {
         <span class="chip ${s.cls}">${s.label}</span>
         <button class="btn prog-edit-btn" id="btn-edit-program" type="button">Редактировать</button>
       </div>
-      <div class="prog-desc">${esc(p.desc)}</div>
+      ${F(p.desc) ? `<div class="prog-desc short">${esc(p.desc)}</div>` : ""}
     </div>
-    <div class="panels">
-      <div class="panel"><h4>Охват и участники</h4>${LIST(p.reach)}</div>
-      <div class="panel"><h4>География</h4>${LIST(p.geo)}</div>
-      <div class="panel"><h4>Этапы реализации</h4>
-        <div class="timeline">
-          ${p.stages.map((st) => `
-            <div class="tl-item ${esc(st.state)}">
-              <span class="tl-dot"></span>
-              <div class="tl-name">${esc(st.name)}</div>
-              ${F(st.date) ? `<div class="tl-date">${esc(st.date)}</div>` : ""}
-            </div>`).join("")}
-        </div>
-      </div>
-    </div>
-    ${(p.progress || []).filter(F).length ? `<div class="chart-card"><div class="chart-title">Ход реализации</div>
-      <ul class="progress-list">${p.progress.filter(F).map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
+    ${F(p.conclusion) ? `<div class="dash-lead">${esc(p.conclusion)}</div>` : ""}
+    ${renderKpiTiles(p)}
+    ${renderStepper(p)}
+    ${renderDashCharts(p)}
+    ${renderFacts(p)}
+    ${(p.progress || []).filter(F).length ? `<details class="more-box"><summary>Ход реализации — подробно <span class="hint" style="font-weight:400;color:var(--muted)">(${p.progress.filter(F).length})</span></summary>
+      <ul class="progress-list">${p.progress.filter(F).map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}
     ${renderPhotos(p)}
-    ${renderCharts(p)}
-    ${F(p.conclusion) ? `<div class="conclusion"><div class="lbl">Вывод</div>${esc(p.conclusion)}</div>` : ""}
     <div id="program-brief"></div>
   `;
   mountBrief($("program-brief"), [i], "program");
@@ -2427,9 +2636,12 @@ function parseWorkbook(wb, X) {
         if (url) p.photos.push([b && !/^https?:\/\//i.test(b) ? b : "Фотографии", String(url).trim()]);
       }
       else if ((sec === "диаграмма" || sec === "диаграмма регионов") && b) p.charts.push({ title: b, items: [] });
+      else if (sec === "воронка" && b) p.charts.push({ title: b, items: [], kind: "funnel" });
+      else if (sec === "график" && b) p.charts.push({ title: b, items: [], kind: "schedule" });
+      else if ((sec === "доли" || sec === "структура") && b) p.charts.push({ title: b, items: [], kind: "share" });
       else if ((sec === "разрез" || sec === "регион") && b) {
         if (!p.charts.length) p.charts.push({ title: "", items: [] });
-        p.charts[p.charts.length - 1].items.push([b, dash(c)]);
+        p.charts[p.charts.length - 1].items.push([b, dash(c), dash(cellText(r[3], true))]);
       }
     });
     progs.push({ n: +m[1], p });
