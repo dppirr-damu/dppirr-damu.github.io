@@ -353,6 +353,30 @@
   .sched-row.past .sched-date { color: var(--green); font-weight: 600; }
   @media (max-width: 760px) { .sched-row { grid-template-columns: auto 1fr auto; } .sched-row .viz-track { grid-column: 1 / -1; grid-row: 2; } }
 
+  /* Новая компоновка (NEW_LAYOUT) */
+  .dash-kpis.fixed { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .dk-note { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+  .dk.hero .dk-note { color: #C9E3B0; opacity: .85; }
+  .dk.accent { border-color: #E2CFA6; background: #FBF6EC; }
+  .dk.accent .dk-value { color: #8A6A2E; }
+  .chart-card.compact .chart-title { margin-bottom: 12px; }
+  .mx-wrap { overflow-x: auto; margin: 0 -4px; }
+  .mx { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
+  .mx th { font-size: 11.5px; font-weight: 600; color: var(--muted); text-align: right; padding: 0 8px 8px; vertical-align: bottom; line-height: 1.25; }
+  .mx th:first-child, .mx td:first-child { text-align: left; }
+  .mx td { padding: 9px 8px; border-top: 1px solid var(--line); text-align: right; vertical-align: middle; font-feature-settings: "tnum" 1; }
+  .mx td.name { font-weight: 600; white-space: nowrap; }
+  .mx td.txt { color: var(--muted); font-size: 12px; text-align: left; white-space: nowrap; }
+  .mx th.txt { text-align: left; }
+  .mx .num { font-weight: 700; }
+  .mx .cb { height: 5px; border-radius: 3px; background: #E3EFE5; margin-top: 5px; overflow: hidden; }
+  .mx .cb > i { display: block; height: 100%; background: var(--green); border-radius: 3px; }
+  .mx .empty { color: #B9BFB5; font-weight: 400; }
+  .mx-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .more-box .facts { padding: 0 18px 4px; }
+  .more-box .more-h { font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 18px 8px; text-transform: uppercase; letter-spacing: .03em; }
+  @media (max-width: 760px) { .dash-kpis.fixed { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
   /* Факты (география и пр.) */
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
   .fact { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 14px; min-width: 0; }
@@ -1922,6 +1946,63 @@ function renderFacts(p) {
   return `<div class="dash-block"><div class="dash-h">География и условия</div>
     <div class="facts">${rows.map((r) => `<div class="fact"><div class="fact-label">${esc(r[0])}</div><div class="fact-value">${esc(r[1])}</div></div>`).join("")}</div></div>`;
 }
+/* ---- Новая компоновка: сначала «Арманнан Іске», затем остальные по очереди ---- */
+const NEW_LAYOUT = new Set(["Арманнан Іске"]);
+const isNew = (p) => NEW_LAYOUT.has(p.name);
+
+/* Плитки в один ряд; колонка D «Охват» — подпись под числом (число в D = план) */
+function renderKpiTilesNew(p) {
+  const rows = (p.reach || []).filter((r) => F(r[1]));
+  if (!rows.length) return "";
+  return `<div class="dash-kpis fixed" style="--n:${Math.min(rows.length, 4)}">${rows.map((r, k) => {
+    const v = String(r[1]);
+    const d = F(r[2]);
+    const note = d ? (parseNum(d) !== null && /^[\d\s.,]+$/.test(d) ? `План: ${d}` : d) : "";
+    return `<div class="dk${k === 0 ? " hero" : ""}"><div class="dk-value${v.length > 9 ? " txt" : ""}">${esc(v)}</div>
+      <div class="dk-label">${esc(r[0])}</div>${note ? `<div class="dk-note">${esc(note)}</div>` : ""}</div>`;
+  }).join("")}</div>`;
+}
+/* Таблица-матрица: числовые колонки — число и полоска (доля от максимума колонки) */
+/* Число в ячейке таблицы: только цифры (дробь — через запятую), даты «12.11» — текст */
+const numCell = (v) => (/^-?\d[\d\s\u00a0]*(,\d+)?%?$/.test(String(v ?? "").trim()) ? parseNum(v) : null);
+function renderMatrix(t) {
+  const parseNum = numCell;
+  const isNum = t.cols.map((_, j) => t.rows.some((r) => parseNum(r.cells[j]) !== null) &&
+    t.rows.every((r) => r.cells[j] === "—" || parseNum(r.cells[j]) !== null));
+  const max = t.cols.map((_, j) => Math.max(0, ...t.rows.map((r) => parseNum(r.cells[j]) || 0)) || 1);
+  const head = `<tr><th></th>${t.cols.map((h, j) => `<th class="${isNum[j] ? "" : "txt"}">${esc(h)}</th>`).join("")}</tr>`;
+  const body = t.rows.map((r) => `<tr><td class="name">${esc(r.name)}</td>${r.cells.map((v, j) => {
+    if (!isNum[j]) return `<td class="txt">${esc(v)}</td>`;
+    const n = parseNum(v);
+    if (n === null) return `<td><span class="num empty">—</span></td>`;
+    return `<td title="${esc(r.name)} · ${esc(t.cols[j])}: ${esc(fmt(n))}"><span class="num">${esc(fmt(n))}</span>
+      <div class="cb"><i style="width:${(n / max[j] * 100).toFixed(1)}%"></i></div></td>`;
+  }).join("")}</tr>`).join("");
+  return `<div class="chart-card wide compact"><div class="chart-title">${esc(t.title)}</div>
+    <div class="mx-wrap"><table class="mx">${head}${body}</table></div>
+    ${F(t.note) ? `<div class="mx-note">${esc(t.note)}</div>` : ""}</div>`;
+}
+function renderDashNew(p) {
+  const cs = chartsOf(p);
+  const cards = cs.map((c, k) => {
+    let card = renderChartCard(p, c).replace(/\n\s*<div class="chart-sub">[^<]*<\/div>/, "").replace('class="chart-card', 'class="chart-card compact');
+    if (k === cs.length - 1 && cs.length % 2 === 1) card = card.replace('class="chart-card compact"', 'class="chart-card compact wide"');
+    return card;
+  }).join("");
+  const tables = (p.tables || []).filter((t) => t.cols.length && t.rows.length).map(renderMatrix).join("");
+  if (!cards && !tables) return "";
+  return `<div class="dash-block"><div class="dash-grid">${cards}${tables}</div></div>`;
+}
+function renderMoreNew(p) {
+  const geo = (p.geo || []).filter((r) => F(r[1]));
+  const prog = (p.progress || []).filter(F);
+  if (!geo.length && !prog.length) return "";
+  return `<details class="more-box"><summary>Подробно: условия и ход реализации</summary>
+    ${geo.length ? `<div class="facts">${geo.map((r) => `<div class="fact"><div class="fact-label">${esc(r[0])}</div><div class="fact-value" style="font-weight:600;font-size:13px">${esc(r[1])}</div></div>`).join("")}</div>` : ""}
+    ${prog.length ? `<ul class="progress-list" style="margin-top:12px">${prog.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+  </details>`;
+}
+
 function renderDashCharts(p) {
   const cs = chartsOf(p);
   if (!cs.length) return "";
@@ -2282,12 +2363,13 @@ function renderProgram(i) {
       ${F(p.desc) ? `<div class="prog-desc short">${esc(p.desc)}</div>` : ""}
     </div>
     ${F(p.conclusion) ? `<div class="dash-lead">${esc(p.conclusion)}</div>` : ""}
+    ${isNew(p) ? renderKpiTilesNew(p) + renderStepper(p) + renderDashNew(p) + renderMoreNew(p) : `
     ${renderKpiTiles(p)}
     ${renderStepper(p)}
     ${renderDashCharts(p)}
     ${renderFacts(p)}
     ${(p.progress || []).filter(F).length ? `<details class="more-box"><summary>Ход реализации — подробно <span class="hint" style="font-weight:400;color:var(--muted)">(${p.progress.filter(F).length})</span></summary>
-      <ul class="progress-list">${p.progress.filter(F).map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}
+      <ul class="progress-list">${p.progress.filter(F).map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}`}
     ${renderPhotos(p)}
     <div id="program-brief"></div>
   `;
@@ -2616,7 +2698,7 @@ function parseWorkbook(wb, X) {
     }
     const m = sheetName.match(/^\s*(\d{1,2})\s*(.*)$/);
     if (!m) return;
-    const p = { name: m[2].trim() || sheetName, status: "unknown", desc: "", reach: [], geo: [], stages: [], conclusion: "", progress: [], charts: [], photos: [] };
+    const p = { name: m[2].trim() || sheetName, status: "unknown", desc: "", reach: [], geo: [], stages: [], conclusion: "", progress: [], charts: [], tables: [], photos: [] };
     let named = false;
     rows.forEach((r, k) => {
       const sec = norm(r[0]);
@@ -2639,6 +2721,17 @@ function parseWorkbook(wb, X) {
       else if (sec === "воронка" && b) p.charts.push({ title: b, items: [], kind: "funnel" });
       else if (sec === "график" && b) p.charts.push({ title: b, items: [], kind: "schedule" });
       else if ((sec === "доли" || sec === "структура") && b) p.charts.push({ title: b, items: [], kind: "share" });
+      else if (sec === "таблица" && b) {
+        /* C, D, E… — заголовки колонок до первой пустой */
+        const cols = [];
+        for (let j = 2; j < r.length; j++) { const h = cellText(r[j], true); if (!h) break; cols.push(h); }
+        p.tables.push({ title: b, cols, rows: [], note: "" });
+      }
+      else if (sec === "строка" && b && p.tables.length) {
+        const t = p.tables[p.tables.length - 1];
+        t.rows.push({ name: b, cells: t.cols.map((_, j) => dash(cellText(r[2 + j], true))) });
+      }
+      else if (sec === "примечание" && b && p.tables.length) p.tables[p.tables.length - 1].note = b;
       else if ((sec === "разрез" || sec === "регион") && b) {
         if (!p.charts.length) p.charts.push({ title: "", items: [] });
         p.charts[p.charts.length - 1].items.push([b, dash(c), dash(cellText(r[3], true))]);
