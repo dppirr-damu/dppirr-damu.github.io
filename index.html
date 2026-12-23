@@ -375,6 +375,11 @@
   .mx-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
   .more-box .facts { padding: 0 18px 4px; }
   .more-box .more-h { font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 18px 8px; text-transform: uppercase; letter-spacing: .03em; }
+  .geo-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .geo-chip { font-size: 12.5px; font-weight: 600; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; }
+  .geo-chip > span { font-weight: 400; color: var(--muted); }
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { background: var(--green-bg); color: var(--pine); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
   @media (max-width: 760px) { .dash-kpis.fixed { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
   /* Факты (география и пр.) */
@@ -1947,7 +1952,7 @@ function renderFacts(p) {
     <div class="facts">${rows.map((r) => `<div class="fact"><div class="fact-label">${esc(r[0])}</div><div class="fact-value">${esc(r[1])}</div></div>`).join("")}</div></div>`;
 }
 /* ---- Новая компоновка: сначала «Арманнан Іске», затем остальные по очереди ---- */
-const NEW_LAYOUT = new Set(["Арманнан Іске"]);
+const NEW_LAYOUT = new Set(["Арманнан Іске", "Онлайн-курсы"]);
 const isNew = (p) => NEW_LAYOUT.has(p.name);
 
 /* Плитки в один ряд; колонка D «Охват» — подпись под числом (число в D = план) */
@@ -1993,8 +1998,18 @@ function renderDashNew(p) {
   if (!cards && !tables) return "";
   return `<div class="dash-block"><div class="dash-grid">${cards}${tables}</div></div>`;
 }
+/* Короткие условия (все значения ≤ 32 знаков) — строкой под описанием; длинные — в «Подробно» */
+const geoShort = (p) => { const g = (p.geo || []).filter((r) => F(r[1])); return g.length && g.every((r) => String(r[1]).length <= 32) ? g : null; };
+function renderGeoLine(p) {
+  const g = geoShort(p);
+  return g ? `<div class="geo-line">${g.map((r) => `<span class="geo-chip"><span>${esc(r[0])}</span> ${esc(r[1])}</span>`).join("")}</div>` : "";
+}
+function renderListsNew(p) {
+  return (p.lists || []).filter((l) => l.items.length).map((l) => `<div class="dash-block"><div class="dash-h">${esc(l.title)} <span class="hint">${l.items.length}</span></div>
+    <div class="tag-cloud">${l.items.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div></div>`).join("");
+}
 function renderMoreNew(p) {
-  const geo = (p.geo || []).filter((r) => F(r[1]));
+  const geo = geoShort(p) ? [] : (p.geo || []).filter((r) => F(r[1]));
   const prog = (p.progress || []).filter(F);
   if (!geo.length && !prog.length) return "";
   return `<details class="more-box"><summary>Подробно: условия и ход реализации</summary>
@@ -2361,9 +2376,10 @@ function renderProgram(i) {
         <button class="btn prog-edit-btn" id="btn-edit-program" type="button">Редактировать</button>
       </div>
       ${F(p.desc) ? `<div class="prog-desc short">${esc(p.desc)}</div>` : ""}
+      ${isNew(p) ? renderGeoLine(p) : ""}
     </div>
     ${F(p.conclusion) ? `<div class="dash-lead">${esc(p.conclusion)}</div>` : ""}
-    ${isNew(p) ? renderKpiTilesNew(p) + renderStepper(p) + renderDashNew(p) + renderMoreNew(p) : `
+    ${isNew(p) ? renderKpiTilesNew(p) + renderStepper(p) + renderDashNew(p) + renderListsNew(p) + renderMoreNew(p) : `
     ${renderKpiTiles(p)}
     ${renderStepper(p)}
     ${renderDashCharts(p)}
@@ -2698,7 +2714,7 @@ function parseWorkbook(wb, X) {
     }
     const m = sheetName.match(/^\s*(\d{1,2})\s*(.*)$/);
     if (!m) return;
-    const p = { name: m[2].trim() || sheetName, status: "unknown", desc: "", reach: [], geo: [], stages: [], conclusion: "", progress: [], charts: [], tables: [], photos: [] };
+    const p = { name: m[2].trim() || sheetName, status: "unknown", desc: "", reach: [], geo: [], stages: [], conclusion: "", progress: [], charts: [], tables: [], lists: [], photos: [] };
     let named = false;
     rows.forEach((r, k) => {
       const sec = norm(r[0]);
@@ -2731,6 +2747,8 @@ function parseWorkbook(wb, X) {
         const t = p.tables[p.tables.length - 1];
         t.rows.push({ name: b, cells: t.cols.map((_, j) => dash(cellText(r[2 + j], true))) });
       }
+      else if (sec === "список" && b) p.lists.push({ title: b, items: [] });
+      else if (sec === "пункт" && b && p.lists.length) p.lists[p.lists.length - 1].items.push(b);
       else if (sec === "примечание" && b && p.tables.length) p.tables[p.tables.length - 1].note = b;
       else if ((sec === "разрез" || sec === "регион") && b) {
         if (!p.charts.length) p.charts.push({ title: "", items: [] });
