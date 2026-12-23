@@ -1951,7 +1951,7 @@ function renderFacts(p) {
     <div class="facts">${rows.map((r) => `<div class="fact"><div class="fact-label">${esc(r[0])}</div><div class="fact-value">${esc(r[1])}</div></div>`).join("")}</div></div>`;
 }
 /* ---- Новая компоновка: сначала «Арманнан Іске», затем остальные по очереди ---- */
-const NEW_LAYOUT = new Set(["Арманнан Іске", "Онлайн-курсы"]);
+const NEW_LAYOUT = new Set(["Арманнан Іске", "Онлайн-курсы", "Единый контакт-центр"]);
 const isNew = (p) => NEW_LAYOUT.has(p.name);
 
 /* Плитки в один ряд; колонка D «Охват» — подпись под числом (число в D = план) */
