@@ -2005,7 +2005,7 @@ function renderGeoLine(p) {
   return g ? `<div class="geo-line">${g.map((r) => `<span class="geo-chip"><span>${esc(r[0])}</span> ${esc(r[1])}</span>`).join("")}</div>` : "";
 }
 function renderListsNew(p) {
-  return (p.lists || []).filter((l) => l.items.length).map((l) => `<div class="dash-block"><div class="dash-h">${esc(l.title)} <span class="hint">${l.items.length}</span></div>
+  return (p.lists || []).filter((l) => l.items.length).map((l) => `<div class="dash-block"><div class="dash-h">${esc(l.title)}</div>
     <div class="tag-cloud">${l.items.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div></div>`).join("");
 }
 function renderMoreNew(p) {
