@@ -399,7 +399,7 @@
   .prog-desc.short { margin-top: 6px; }
 
   @media (max-width: 760px) {
-    .dash-grid { grid-template-columns: 1fr; }
+    .dash-grid { grid-template-columns: minmax(0, 1fr); }
     .stepper { grid-auto-flow: row; grid-auto-columns: auto; text-align: left; padding: 14px; gap: 12px; }
     .step { text-align: left; padding: 0 0 0 30px; }
     .step::before, .step::after { display: none; }
