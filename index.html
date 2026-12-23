@@ -1958,7 +1958,7 @@ const isNew = (p) => NEW_LAYOUT.has(p.name);
 function renderKpiTilesNew(p) {
   const rows = (p.reach || []).filter((r) => F(r[1]));
   if (!rows.length) return "";
-  return `<div class="dash-kpis fixed" style="--n:${Math.min(rows.length, 4)}">${rows.map((r, k) => {
+  return `<div class="dash-kpis fixed" style="--n:${rows.length === 5 ? 5 : Math.min(rows.length, 4)}">${rows.map((r, k) => {
     const v = String(r[1]);
     const d = F(r[2]);
     const note = d ? (parseNum(d) !== null && /^[\d\s.,]+$/.test(d) ? `План: ${d}` : d) : "";
