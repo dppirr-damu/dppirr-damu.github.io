@@ -2011,18 +2011,21 @@ function renderFacts(p) {
 }
 /* ---- Новая компоновка: сначала «Арманнан Іске», затем остальные по очереди ---- */
 const NEW_LAYOUT = new Set(["Арманнан Іске", "Онлайн-курсы", "Единый контакт-центр"]);
-const isNew = (p) => NEW_LAYOUT.has(p.name);
+const isNew = () => true; /* новая компоновка — для всех программ/проектов */
 
 /* Плитки в один ряд; колонка D «Охват» — подпись под числом (число в D = план) */
 function renderKpiTilesNew(p) {
   const rows = (p.reach || []).filter((r) => F(r[1]));
   if (!rows.length) return "";
   return `<div class="dash-kpis fixed" style="--n:${rows.length === 5 ? 5 : Math.min(rows.length, 4)}">${rows.map((r, k) => {
-    const v = String(r[1]);
+    const sv = splitValue(r[1]);
+    let v = sv.big, label = String(r[0]);
+    /* «Оценок …, %» и число → «98,4%» */
+    if (/,\s*%\s*$/.test(label) && /^[\d\s.,]+$/.test(v)) { v += "%"; label = label.replace(/,\s*%\s*$/, ""); }
     const d = F(r[2]);
-    const note = d ? (parseNum(d) !== null && /^[\d\s.,]+$/.test(d) ? `План: ${d}` : d) : "";
+    const notes = [sv.note, d ? (parseNum(d) !== null && /^[\d\s.,]+$/.test(d) ? `План: ${d}` : d) : ""].filter(Boolean);
     return `<div class="dk${k === 0 ? " hero" : ""}"><div class="dk-value${v.length > 9 ? " txt" : ""}">${esc(v)}</div>
-      <div class="dk-label">${esc(r[0])}</div>${note ? `<div class="dk-note">${esc(note)}</div>` : ""}</div>`;
+      <div class="dk-label">${esc(label)}</div>${notes.map((n) => `<div class="dk-note">${esc(n)}</div>`).join("")}</div>`;
   }).join("")}</div>`;
 }
 /* Таблица-матрица: числовые колонки — число и полоска (доля от максимума колонки) */
@@ -2045,8 +2048,17 @@ function renderMatrix(t) {
     <div class="mx-wrap"><table class="mx">${head}${body}</table></div>
     ${F(t.note) ? `<div class="mx-note">${esc(t.note)}</div>` : ""}</div>`;
 }
+/* Столбики, которые повторяют плитки, не показываем; столбики (4+, без годов) — по убыванию */
+function dashCharts(p) {
+  const tileNums = new Set((p.reach || []).map((r) => parseNum(splitValue(r[1]).big)).filter((x) => x !== null));
+  return chartsOf(p).filter((c) => !(c.kind === "bars" && c.items.length <= 4 && c.items.every((o) => tileNums.has(o.v))))
+    .map((c) => {
+      const years = /\b20\d\d\b/.test(c.title) || c.items.some((o) => /\b20\d\d\b/.test(o.n));
+      return c.kind === "bars" && c.items.length >= 4 && !years ? { ...c, items: c.items.slice().sort((a, b) => b.v - a.v) } : c;
+    });
+}
 function renderDashNew(p) {
-  const cs = chartsOf(p);
+  const cs = dashCharts(p);
   const cards = cs.map((c, k) => {
     let card = renderChartCard(p, c).replace(/\n\s*<div class="chart-sub">[^<]*<\/div>/, "").replace('class="chart-card', 'class="chart-card compact');
     if (k === cs.length - 1 && cs.length % 2 === 1) card = card.replace('class="chart-card compact"', 'class="chart-card compact wide"');
@@ -2057,7 +2069,8 @@ function renderDashNew(p) {
   return `<div class="dash-block"><div class="dash-grid">${cards}${tables}</div></div>`;
 }
 /* Короткие условия (все значения ≤ 32 знаков) — строкой под описанием; длинные — в «Подробно» */
-const geoShort = (p) => { const g = (p.geo || []).filter((r) => F(r[1])); return g.length && g.every((r) => String(r[1]).length <= 32) ? g : null; };
+const GEO_MAX = 32;
+const geoShort = (p) => { const g = (p.geo || []).filter((r) => F(r[1]) && String(r[1]).length <= GEO_MAX); return g.length ? g : null; };
 function renderGeoLine(p) {
   const g = geoShort(p);
   return g ? `<div class="geo-line">${g.map((r) => `<span class="geo-chip"><span>${esc(r[0])}</span> ${esc(r[1])}</span>`).join("")}</div>` : "";
@@ -2067,7 +2080,7 @@ function renderListsNew(p) {
     <div class="tag-cloud">${l.items.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div></div>`).join("");
 }
 function renderMoreNew(p) {
-  const geo = geoShort(p) ? [] : (p.geo || []).filter((r) => F(r[1]));
+  const geo = (p.geo || []).filter((r) => F(r[1]) && String(r[1]).length > GEO_MAX);
   const prog = (p.progress || []).filter(F);
   if (!geo.length && !prog.length) return "";
   return `<details class="more-box"><summary>Подробно: условия и ход реализации</summary>
