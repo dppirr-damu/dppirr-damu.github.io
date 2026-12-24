@@ -2090,7 +2090,8 @@ function renderDashNew(p) {
 }
 /* Короткие условия (все значения ≤ 32 знаков) — строкой под описанием; длинные — в «Подробно» */
 const GEO_MAX = 32;
-const geoShort = (p) => { const g = (p.geo || []).filter((r) => F(r[1]) && String(r[1]).length <= GEO_MAX); return g.length ? g : null; };
+const geoHidden = (p, r) => (p.hide || []).includes(norm(r[0]));
+const geoShort = (p) => { const g = (p.geo || []).filter((r) => F(r[1]) && !geoHidden(p, r) && String(r[1]).length <= GEO_MAX); return g.length ? g : null; };
 function renderGeoLine(p) {
   const g = geoShort(p);
   return g ? `<div class="geo-line">${g.map((r) => `<span class="geo-chip"><span>${esc(r[0])}</span> ${esc(r[1])}</span>`).join("")}</div>` : "";
@@ -2116,7 +2117,7 @@ function renderPlans(p) {
 }
 
 function renderMoreNew(p) {
-  const geo = (p.geo || []).filter((r) => F(r[1]) && String(r[1]).length > GEO_MAX);
+  const geo = (p.geo || []).filter((r) => F(r[1]) && !geoHidden(p, r) && String(r[1]).length > GEO_MAX);
   const prog = (p.progress || []).filter(F);
   if (!geo.length && !prog.length) return "";
   return `<details class="more-box"><summary>Подробно: условия и ход реализации</summary>
