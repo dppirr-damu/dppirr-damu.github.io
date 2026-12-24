@@ -2171,6 +2171,18 @@ function renderAutoSummary(p) {
 function renderMoreNew(p) {
   const geo = (p.geo || []).filter((r) => F(r[1]) && String(r[1]).length > GEO_MAX);
   const prog = (p.progress || []).filter(F);
+  if (TEST_MODE) {
+    /* Тест: один блок «Подробно» — сначала сводка по цифрам (пишет сайт), затем события от сотрудников */
+    const sum = autoSummary(p);
+    if (!sum.length && !geo.length && !prog.length) return "";
+    return `<details class="more-box" open><summary>Подробно <span class="test-badge">тест</span></summary>
+      ${sum.length ? `<div class="more-h">По цифрам — составлено сайтом автоматически</div>
+        <div class="auto-sum" style="margin:0 18px 6px">${sum.map((x) => `<p>${esc(x)}</p>`).join("")}</div>` : ""}
+      ${geo.length || prog.length ? `<div class="more-h" style="margin-top:10px">Ход реализации — от сотрудников</div>` : ""}
+      ${geo.length ? `<div class="facts">${geo.map((r) => `<div class="fact"><div class="fact-label">${esc(r[0])}</div><div class="fact-value" style="font-weight:600;font-size:13px">${esc(r[1])}</div></div>`).join("")}</div>` : ""}
+      ${prog.length ? `<ul class="progress-list">${prog.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    </details>`;
+  }
   if (!geo.length && !prog.length) return "";
   return `<details class="more-box"><summary>Подробно: условия и ход реализации</summary>
     ${geo.length ? `<div class="facts">${geo.map((r) => `<div class="fact"><div class="fact-label">${esc(r[0])}</div><div class="fact-value" style="font-weight:600;font-size:13px">${esc(r[1])}</div></div>`).join("")}</div>` : ""}
@@ -2539,7 +2551,7 @@ function renderProgram(i) {
       ${isNew(p) ? renderGeoLine(p) : ""}
     </div>
     ${F(p.conclusion) ? `<div class="dash-lead">${esc(p.conclusion)}</div>` : ""}
-    ${isNew(p) ? renderKpiTilesNew(p) + (TEST_MODE ? renderPlans(p) : renderStepper(p)) + renderDashNew(p) + renderListsNew(p) + (TEST_MODE ? renderAutoSummary(p) : "") + renderMoreNew(p) : `
+    ${isNew(p) ? renderKpiTilesNew(p) + (TEST_MODE ? renderPlans(p) : renderStepper(p)) + renderDashNew(p) + renderListsNew(p) + renderMoreNew(p) : `
     ${renderKpiTiles(p)}
     ${renderStepper(p)}
     ${renderDashCharts(p)}
