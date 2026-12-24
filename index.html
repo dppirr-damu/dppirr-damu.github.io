@@ -2115,74 +2115,9 @@ function renderPlans(p) {
   </div></div>`;
 }
 
-/* ---- ТЕСТ: сводка, которую сайт пишет сам — только из цифр таблицы ---- */
-const lc = (t) => { const s = String(t || "").trim(); return /^[А-ЯЁ][а-яё]/.test(s) && !/^[А-ЯЁ]{2}/.test(s) ? s[0].toLowerCase() + s.slice(1) : s; };
-const nf = (v) => fmt(v);
-const pctS = (v, t) => (t ? Math.round((v / t) * 100) + "%" : "");
-function autoSummary(p) {
-  const out = [];
-  /* 1. Плитки */
-  const tiles = (p.reach || []).filter((r) => F(r[1])).map((r) => {
-    const sv = splitValue(r[1]); const note = [sv.note, F(r[2]) && !/^[\d\s.,]+$/.test(F(r[2])) ? F(r[2]) : ""].filter(Boolean).join(", ");
-    return `${lc(r[0]).replace(/,\s*%\s*$/, "")} — ${sv.big}${/,\s*%\s*$/.test(r[0]) ? "%" : ""}${note ? ` (${note})` : ""}`;
-  });
-  if (tiles.length) out.push(tiles.join("; ").replace(/^./, (c) => c.toUpperCase()) + ".");
-  /* 2. Планы */
-  const st = (p.stages || []).filter((x) => F(x.name));
-  const nm = (arr) => arr.map((x) => `«${x.name}»`).join(", ");
-  const now = st.filter((x) => x.state === "now"), next = st.filter((x) => x.state === "next"), done = st.filter((x) => x.state === "done");
-  const pl = [];
-  if (done.length) pl.push(`сделано: ${nm(done)}`);
-  if (now.length) pl.push(`в работе в ${quarterLabel().replace(" квартал", " квартале")}: ${nm(now)}`);
-  if (next.length) pl.push(`${lc(yearLabel()).replace("план на", "в планах на")}: ${nm(next)}`);
-  if (pl.length) out.push(pl.join("; ").replace(/^./, (c) => c.toUpperCase()) + ".");
-  /* 3. Графики */
-  dashCharts(p).forEach((c) => {
-    const it = c.items; if (!it.length) return;
-    if (c.kind === "funnel") out.push(`${c.title}: ${it.map((o, k) => nf(o.v) + (k ? ` (${pctS(o.v, it[0].v)})` : "")).join(" → ")} — ${it.map((o) => lc(o.n)).join(" → ")}.`);
-    else if (c.kind === "share") { const t = it.reduce((a, o) => a + o.v, 0); out.push(`${c.title}: ${it.map((o) => `${lc(o.n)} — ${nf(o.v)} (${pctS(o.v, t)})`).join(", ")}.`); }
-    else if (c.kind === "schedule") out.push(`${c.title}: ${it.map((o) => `${o.n} — ${nf(o.v)}${o.d ? ` (${o.d})` : ""}`).join("; ")}.`);
-    else if (it.length >= 3) { const s = it.slice().sort((a, b) => b.v - a.v); out.push(`${c.title}: больше всего — ${s[0].n} (${nf(s[0].v)}), меньше всего — ${s[s.length - 1].n} (${nf(s[s.length - 1].v)}).`); }
-    else out.push(`${c.title}: ${it.map((o) => `${lc(o.n)} — ${nf(o.v)}`).join(", ")}.`);
-  });
-  /* 4. Таблицы: лидер и аутсайдер по числовым колонкам */
-  (p.tables || []).forEach((t) => {
-    if (t.rows.length < 3) return;
-    const parts = [];
-    t.cols.forEach((h, j) => {
-      const vals = t.rows.map((r) => ({ n: r.name, v: numCell(r.cells[j]), raw: r.cells[j] })).filter((o) => o.v !== null);
-      if (vals.length < 3) return;
-      const s = vals.slice().sort((a, b) => b.v - a.v);
-      const show = (o) => (/%$/.test(String(o.raw).trim()) ? String(o.raw).trim() : nf(o.v));
-      parts.push(`${lc(h)}: больше всего — ${s[0].n} (${show(s[0])}), меньше всего — ${s[s.length - 1].n} (${show(s[s.length - 1])})`);
-    });
-    if (parts.length) out.push(`${t.title}. ${parts.slice(0, 4).map((x) => x.replace(/^./, (c) => c.toUpperCase())).join(". ")}.`);
-  });
-  return out;
-}
-function renderAutoSummary(p) {
-  const ps = autoSummary(p);
-  if (!ps.length) return "";
-  return `<div class="dash-block"><div class="dash-h">Сводка по данным <span class="test-badge">тест</span></div>
-    <div class="auto-sum">${ps.map((x) => `<p>${esc(x)}</p>`).join("")}
-    <div class="auto-note">Текст составлен сайтом автоматически по цифрам из таблицы на ${esc(state.date)}. Ничего, кроме внесённых данных, в нём нет.</div></div></div>`;
-}
-
 function renderMoreNew(p) {
   const geo = (p.geo || []).filter((r) => F(r[1]) && String(r[1]).length > GEO_MAX);
   const prog = (p.progress || []).filter(F);
-  if (TEST_MODE) {
-    /* Тест: один блок «Подробно» — сначала сводка по цифрам (пишет сайт), затем события от сотрудников */
-    const sum = autoSummary(p);
-    if (!sum.length && !geo.length && !prog.length) return "";
-    return `<details class="more-box" open><summary>Подробно <span class="test-badge">тест</span></summary>
-      ${sum.length ? `<div class="more-h">По цифрам — составлено сайтом автоматически</div>
-        <div class="auto-sum" style="margin:0 18px 6px">${sum.map((x) => `<p>${esc(x)}</p>`).join("")}</div>` : ""}
-      ${geo.length || prog.length ? `<div class="more-h" style="margin-top:10px">Ход реализации — от сотрудников</div>` : ""}
-      ${geo.length ? `<div class="facts">${geo.map((r) => `<div class="fact"><div class="fact-label">${esc(r[0])}</div><div class="fact-value" style="font-weight:600;font-size:13px">${esc(r[1])}</div></div>`).join("")}</div>` : ""}
-      ${prog.length ? `<ul class="progress-list">${prog.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
-    </details>`;
-  }
   if (!geo.length && !prog.length) return "";
   return `<details class="more-box"><summary>Подробно: условия и ход реализации</summary>
     ${geo.length ? `<div class="facts">${geo.map((r) => `<div class="fact"><div class="fact-label">${esc(r[0])}</div><div class="fact-value" style="font-weight:600;font-size:13px">${esc(r[1])}</div></div>`).join("")}</div>` : ""}
