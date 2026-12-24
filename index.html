@@ -1834,7 +1834,7 @@ function renderKpis() {
   state.programs.forEach((p) => { byStatus[p.status] = (byStatus[p.status] || 0) + 1; });
   $("ov-strip").innerHTML = `<span class="ov-pill"><b>${n}</b>программ/проектов</span>` +
     Object.entries(byStatus).map(([k, c]) => `<span class="ov-pill"><span class="dot" style="background:${k === "active" ? "var(--green)" : k === "done" ? "var(--pine)" : "#C9CFC4"}"></span><b>${c}</b>${esc(((STATUS[k] || STATUS.unknown).label).toLowerCase())}</span>`).join("") +
-    (all ? `<span class="ov-pill"><b>${done} из ${all}</b>этапов выполнено</span>` : "");
+    "";
   $("kpis").innerHTML = groupedPrograms().map((g) => `
     <div class="ov-group"><div class="ov-gh">${esc(g.title)} <span class="n">${g.items.length}</span></div>
     <div class="ov-cards">${g.items.map((i) => {
