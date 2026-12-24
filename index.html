@@ -214,6 +214,45 @@
 
   /* ================= Chart card (для скриншотов) ================= */
   /* Карточки ключевых показателей на обзоре */
+  /* Обзор: направления, компактные карточки, ход реализации */
+  .ov-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .ov-pill { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+  .ov-pill b { font-family: var(--font-display); font-size: 15px; margin-right: 4px; font-feature-settings: "tnum" 1; }
+  .ov-pill .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .ov-group { margin-bottom: 18px; }
+  .ov-gh { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; }
+  .ov-gh .n { font-weight: 500; letter-spacing: 0; }
+  .ov-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .ov-cards .pcard { min-height: 0; padding: 12px 14px; gap: 3px; }
+  .ov-cards .pcard-value { font-size: 24px; margin-top: 6px; }
+  .ov-cards .pcard-label { min-height: 0; font-size: 11.5px; }
+  .pcard-note { font-size: 11.5px; color: var(--ink); font-weight: 600; }
+  .pcard-stage { font-size: 11.5px; color: var(--pine); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pcard-stage::before { content: "● "; color: var(--lime); }
+  .ov-progress { padding: 4px 0; }
+  .ovp-row { display: grid; grid-template-columns: minmax(150px, 26%) minmax(120px, 22%) 1fr; gap: 14px; align-items: center;
+    padding: 9px 16px; border-top: 1px solid var(--line); cursor: pointer; }
+  .ovp-row:first-child { border-top: none; }
+  .ovp-row:hover, .ovp-row:focus-visible { background: var(--green-bg); outline: none; }
+  .ovp-name { font-size: 13px; font-weight: 600; line-height: 1.3; }
+  .ovp-name .idx { color: var(--muted); font-weight: 500; margin-right: 6px; font-feature-settings: "tnum" 1; }
+  .ovp-bar { display: flex; gap: 3px; align-items: center; }
+  .ovp-bar i { flex: 1; height: 10px; border-radius: 3px; background: #E3E7DF; }
+  .ovp-bar i.done { background: var(--green); }
+  .ovp-bar i.now { background: var(--lime); }
+  .ovp-bar span { font-size: 11.5px; color: var(--muted); margin-left: 6px; white-space: nowrap; font-feature-settings: "tnum" 1; }
+  .ovp-stage { font-size: 12.5px; color: var(--ink); line-height: 1.35; }
+  .ovp-gh { padding: 10px 16px 4px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border-top: 1px solid var(--line); background: #FAFBF8; }
+  .ovp-gh:first-child { border-top: none; }
+  .ov-foot { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 26px; font-size: 12px; color: var(--muted); }
+  .ov-foot .btn { margin-left: auto; }
+  @media (max-width: 1100px) { .ov-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) {
+    .ov-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ovp-row { grid-template-columns: 1fr auto; gap: 6px 10px; }
+    .ovp-stage { grid-column: 1 / -1; }
+  }
   .prog-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 28px; }
   .pcard {
     background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
@@ -599,24 +638,14 @@
 
       <!-- ======= VIEW: Overview ======= -->
       <section class="view" id="view-overview">
-        <div class="section-title">
-          Ключевые показатели
-          <span class="hint" id="kpi-hint"></span>
-        </div>
-        <div class="prog-cards" id="kpis"></div>
+        <div class="ov-strip" id="ov-strip"></div>
+        <div id="kpis"></div>
 
         <div class="section-title">
-          Сводная таблица
-          <span class="hint">нажмите на строку, чтобы открыть программу/проект</span>
+          Ход реализации
+          <span class="hint">этапы по программам/проектам · нажмите, чтобы открыть</span>
         </div>
-        <div class="table-card">
-          <table>
-            <thead>
-              <tr><th>№</th><th>Программа/проект</th><th>Текущий этап</th><th>Охват</th><th>География</th></tr>
-            </thead>
-            <tbody id="summary-body"></tbody>
-          </table>
-        </div>
+        <div class="table-card ov-progress" id="summary-body"></div>
 
         <div class="section-title">
           Выгрузка данных
@@ -624,17 +653,9 @@
         </div>
         <div id="overview-brief"></div>
 
-        <div class="section-title">
-          О панели
+        <div class="ov-foot">
+          <span id="about-panel">Статус программ нефинансовой поддержки Фонда «Даму» · ведёт ДППиРР · «—» — значение не подтверждено</span>
           <button class="btn small" id="btn-edit-overview" type="button">Изменить дату</button>
-        </div>
-        <div class="panel" id="about-panel" style="max-width:72ch; font-size:13px; color:#3C4238;">
-          Единая точка доступа к статусу программ нефинансовой поддержки для совещаний,
-          встреч и интервью — без обращения к сотрудникам профильного департамента.
-          Показатель без подтверждённого значения отображается как «—».
-          Ответственный — Департамент по продвижению программ и регионального развития Фонда «Даму».
-          Каждый сотрудник департамента обновляет свою программу через кнопку «Редактировать»
-          на её странице, затем отправляет данные ответственному через «Экспорт».
         </div>
         <div id="overview-editor-slot"></div>
       </section>
@@ -1778,37 +1799,75 @@ function currentStage(p) {
   return "—";
 }
 
+/* Направления на «Обзоре». Программа ищется по началу названия; не попавшие — в «Другие» */
+const GROUPS = [
+  { title: "Обучение", names: ["Арманнан Іске", "Онлайн-курсы"] },
+  { title: "Фронт-офисы", names: ["Единый фронт-офис", "Мобильный фронт-офис", "Единый контакт-центр"] },
+  { title: "Сопровождение бизнеса", names: ["Центр поддержки", "Франшизы", "Консалтинговые компании", "Маркетплейсы", "Взаимодействие с NACOFEC", "Qazaq Suppliers Initiative"] },
+  { title: "Мероприятия", names: ["Дни открытых дверей"] },
+];
+function groupedPrograms() {
+  const used = new Set();
+  const out = GROUPS.map((g) => ({ title: g.title, items: g.names.map((n) => {
+    const i = state.programs.findIndex((p, k) => !used.has(k) && norm(p.name).startsWith(norm(n)));
+    if (i >= 0) used.add(i);
+    return i;
+  }).filter((i) => i >= 0) }));
+  const rest = state.programs.map((_, i) => i).filter((i) => !used.has(i));
+  if (rest.length) out.push({ title: "Другие", items: rest });
+  return out.filter((g) => g.items.length);
+}
+/* «29731, (4 513 за IV квартал)» → число крупно, остальное — подписью */
+function splitValue(v) {
+  const s = String(v || "").trim();
+  const m = s.match(/^(-?\d[\d\s\u00a0]*(?:[.,]\d+)?\s*%?)\s*[,;]?\s*\(?(.+?)\)?$/);
+  if (m && /[^\d\s.,%]/.test(m[2])) return { big: fmt(parseNum(m[1])) + (/%/.test(m[1]) ? "%" : ""), note: m[2].trim() };
+  return { big: s, note: "" };
+}
+const stageCount = (p) => { const st = (p.stages || []).filter((x) => F(x.name)); return { done: st.filter((x) => x.state === "done").length, all: st.length, st }; };
+
 function renderKpis() {
-  const activeCount = state.programs.filter((p) => p.status === "active").length;
-  $("kpi-hint").textContent = `${state.programs.length} программ/проектов · ${activeCount} в активной стадии · нажмите на карточку, чтобы открыть`;
-  $("kpis").innerHTML = state.programs.map((p, i) => {
-    const m = mainMetric(p);
-    const s = STATUS[p.status] || STATUS.unknown;
-    return `
-    <button class="pcard" type="button" data-card="${i}" aria-label="Открыть: ${esc(p.name)}">
-      <div class="pcard-top"><span class="idx">${String(i + 1).padStart(2, "0")}</span><span>${esc(p.name)}</span></div>
-      ${p.status !== "active" ? `<span class="chip ${s.cls}">${s.label}</span>` : ""}
-      <div class="pcard-value${m ? "" : " empty"}">${m ? esc(m.value) : "—"}</div>
-      <div class="pcard-label">${m ? esc(m.label) : "Показатели уточняются"}</div>
-    </button>`;
-  }).join("");
+  const n = state.programs.length;
+  const sc = state.programs.map(stageCount);
+  const done = sc.reduce((a, c) => a + c.done, 0), all = sc.reduce((a, c) => a + c.all, 0);
+  const byStatus = {};
+  state.programs.forEach((p) => { byStatus[p.status] = (byStatus[p.status] || 0) + 1; });
+  $("ov-strip").innerHTML = `<span class="ov-pill"><b>${n}</b>программ/проектов</span>` +
+    Object.entries(byStatus).map(([k, c]) => `<span class="ov-pill"><span class="dot" style="background:${k === "active" ? "var(--green)" : k === "done" ? "var(--pine)" : "#C9CFC4"}"></span><b>${c}</b>${esc(((STATUS[k] || STATUS.unknown).label).toLowerCase())}</span>`).join("") +
+    (all ? `<span class="ov-pill"><b>${done} из ${all}</b>этапов выполнено</span>` : "");
+  $("kpis").innerHTML = groupedPrograms().map((g) => `
+    <div class="ov-group"><div class="ov-gh">${esc(g.title)} <span class="n">${g.items.length}</span></div>
+    <div class="ov-cards">${g.items.map((i) => {
+      const p = state.programs[i];
+      const m = mainMetric(p);
+      const s = STATUS[p.status] || STATUS.unknown;
+      const v = m ? splitValue(m.value) : null;
+      const cur = currentStage(p);
+      return `
+      <button class="pcard" type="button" data-card="${i}" aria-label="Открыть: ${esc(p.name)}">
+        <div class="pcard-top"><span class="idx">${String(i + 1).padStart(2, "0")}</span><span>${esc(p.name)}</span></div>
+        ${p.status !== "active" ? `<span class="chip ${s.cls}">${s.label}</span>` : ""}
+        <div class="pcard-value${m ? "" : " empty"}">${v ? esc(v.big) : "—"}</div>
+        <div class="pcard-label">${m ? esc(m.label) : "Показатели уточняются"}</div>
+        ${v && v.note ? `<div class="pcard-note">${esc(v.note)}</div>` : ""}
+        ${cur !== "—" ? `<div class="pcard-stage">${esc(cur)}</div>` : ""}
+      </button>`;
+    }).join("")}</div></div>`).join("");
   $("kpis").querySelectorAll("[data-card]").forEach((b) => { b.onclick = () => go(+b.dataset.card); });
 }
 
 function renderSummary() {
-  $("summary-body").innerHTML = state.programs.map((p, i) => {
-    const s = STATUS[p.status] || STATUS.plan;
-    const reachMain = p.reach[0] ? `${esc(p.reach[0][0])}: ${esc(p.reach[0][1])}` : "—";
-    const geoMain = p.geo[0] ? `${esc(p.geo[0][0])}: ${esc(p.geo[0][1])}` : "—";
+  $("summary-body").innerHTML = groupedPrograms().map((g) => `<div class="ovp-gh">${esc(g.title)}</div>` + g.items.map((i) => {
+    const p = state.programs[i];
+    const c = stageCount(p);
+    const bar = c.all ? `<div class="ovp-bar" role="img" aria-label="Выполнено этапов: ${c.done} из ${c.all}">${c.st.map((x) => `<i class="${esc(x.state)}" title="${esc(x.name)} — ${esc(STAGE_LABEL[x.state] || "")}"></i>`).join("")}<span>${c.done} из ${c.all}</span></div>` : `<div class="ovp-bar"><span>этапы не заданы</span></div>`;
     return `
-      <tr data-route="${i}" tabindex="0" role="link" aria-label="Открыть: ${esc(p.name)}">
-        <td class="idx">${i + 1}</td>
-        <td><b>${esc(p.name)}</b></td>
-        <td>${esc(currentStage(p))}</td>
-        <td class="v num">${reachMain}</td>
-        <td>${geoMain}</td>
-      </tr>`;
-  }).join("");
+      <div class="ovp-row" data-route="${i}" tabindex="0" role="link" aria-label="Открыть: ${esc(p.name)}">
+        <div class="ovp-name"><span class="idx">${String(i + 1).padStart(2, "0")}</span>${esc(p.name)}</div>
+        ${bar}
+        <div class="ovp-stage">${esc(currentStage(p))}</div>
+      </div>`;
+  }).join("")).join("");
 }
 
 /* ============================================================
@@ -2629,11 +2688,11 @@ $("nav").addEventListener("click", (e) => {
   if (btn) go(btn.dataset.route);
 });
 $("summary-body").addEventListener("click", (e) => {
-  const row = e.target.closest("tr[data-route]");
+  const row = e.target.closest("[data-route]");
   if (row) go(row.dataset.route);
 });
 $("summary-body").addEventListener("keydown", (e) => {
-  if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr[data-route]")) {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-route]")) {
     e.preventDefault(); go(e.target.dataset.route);
   }
 });
@@ -2806,12 +2865,8 @@ if (LIVE) {
   $("btn-refresh").onclick = () => loadSheet(true);
   $("btn-edit-overview").textContent = "Открыть таблицу ↗";
   $("btn-edit-overview").onclick = openSheet;
-  $("about-panel").textContent =
-    "Единая точка доступа к статусу программ нефинансовой поддержки для совещаний, встреч и интервью. " +
-    "Данные загружаются из общей Google Таблицы и обновляются автоматически каждые " + SHEET.refreshMinutes +
-    " минут. Показатель без подтверждённого значения отображается как «—». " +
-    "Ответственный — Департамент по продвижению программ и регионального развития Фонда «Даму». " +
-    "Сотрудник обновляет свою программу на её листе в таблице (кнопка «Редактировать в таблице»).";
+  if (EDIT_MODE) $("about-panel").textContent =
+    "Данные — из общей Google Таблицы, обновление каждые " + SHEET.refreshMinutes + " мин · «—» — значение не подтверждено · ведёт ДППиРР";
   setInterval(() => loadSheet(false), SHEET.refreshMinutes * 60e3);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" &&
@@ -2828,10 +2883,7 @@ if (EDIT_MODE) {
 } else {
   ["btn-import", "btn-export", "btn-edit-overview"].forEach((id) => { $(id).hidden = true; });
   $("about-panel").textContent =
-    "Единая точка доступа к статусу программ нефинансовой поддержки для совещаний, встреч и интервью. " +
-    "Страница только для просмотра. Показатель без подтверждённого значения отображается как «—». " +
-    "Данные ведёт Департамент по продвижению программ и регионального развития Фонда «Даму»; " +
-    "по вопросам о цифрах обращайтесь в департамент.";
+    "Только для просмотра · «—» — значение не подтверждено · данные ведёт ДППиРР, по вопросам о цифрах обращайтесь в департамент";
 }
 
 renderAll();
