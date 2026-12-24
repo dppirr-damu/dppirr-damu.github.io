@@ -2069,8 +2069,9 @@ function renderMatrix(t) {
 }
 /* Столбики, которые повторяют плитки, не показываем; столбики (4+, без годов) — по убыванию */
 function dashCharts(p) {
+  const hide = new Set(p.hide || []);
   const tileNums = new Set((p.reach || []).map((r) => parseNum(splitValue(r[1]).big)).filter((x) => x !== null));
-  return chartsOf(p).filter((c) => !(c.kind === "bars" && c.items.length <= 4 && c.items.every((o) => tileNums.has(o.v))))
+  return chartsOf(p).filter((c) => !hide.has(norm(c.title))).filter((c) => !(c.kind === "bars" && c.items.length <= 4 && c.items.every((o) => tileNums.has(o.v))))
     .map((c) => {
       const years = /\b20\d\d\b/.test(c.title) || c.items.some((o) => /\b20\d\d\b/.test(o.n));
       return c.kind === "bars" && c.items.length >= 4 && !years ? { ...c, items: c.items.slice().sort((a, b) => b.v - a.v) } : c;
@@ -2875,8 +2876,16 @@ function parseWorkbook(wb, X) {
     if (!m) return;
     const p = { name: m[2].trim() || sheetName, status: "unknown", desc: "", reach: [], geo: [], stages: [], conclusion: "", progress: [], charts: [], tables: [], lists: [], photos: [] };
     let named = false;
+    let skipBlock = false; /* строки «Разрез»/«Строка» под пропущенным тестовым блоком */
     rows.forEach((r, k) => {
-      const sec = norm(r[0]);
+      let sec = norm(r[0]);
+      /* Черновые строки «Тест: …» — видны только по ссылке ?test=1 */
+      if (sec.startsWith("тест:")) {
+        if (!TEST_MODE) { skipBlock = true; return; }
+        sec = sec.replace(/^тест:\s*/, "");
+        if (sec === "скрыть") { p.hide = (p.hide || []).concat(norm(cellText(r[1]))); return; }
+      } else if (skipBlock && ["разрез", "регион", "строка", "пункт", "примечание"].includes(sec)) return;
+      else skipBlock = false;
       const b = cellText(r[1]), c = cellText(r[2]), d = cellText(r[3]);
       /* Название берётся из первой строки «Название»; случайные повторы ниже не переименовывают программу */
       if (sec === "название" && b) { if (!named) { p.name = b; named = true; } }
