@@ -421,6 +421,24 @@
   .tag { background: var(--green-bg); color: var(--pine); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
   @media (max-width: 760px) { .dash-kpis.fixed { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+  /* Тест: планы по горизонтам и автосводка */
+  .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .plan-col { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+  .plan-col.now { border-color: var(--lime); box-shadow: inset 0 3px 0 var(--lime); }
+  .plan-h { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .plan-col.now .plan-h { color: var(--pine); }
+  .plan-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .plan-col li { font-size: 13px; line-height: 1.4; }
+  .plan-col li .d { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .plan-col.done li::before { content: "✓ "; color: var(--green); font-weight: 700; }
+  .plan-empty { font-size: 12.5px; color: var(--muted); }
+  .auto-sum { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .auto-sum p { margin: 0 0 8px; font-size: 14px; line-height: 1.55; }
+  .auto-sum p:last-of-type { margin-bottom: 0; }
+  .auto-note { font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+  .test-badge { display: inline-block; font-size: 11px; font-weight: 700; color: #8A6A2E; background: #FBF6EC; border: 1px solid #E2CFA6; border-radius: 999px; padding: 2px 8px; margin-left: 8px; vertical-align: 2px; }
+  @media (max-width: 760px) { .plans { grid-template-columns: 1fr; } }
+
   /* Факты (география и пр.) */
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
   .fact { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 14px; min-width: 0; }
@@ -1629,6 +1647,8 @@ function loadCache() {
    локальные правки браузера не применяются — только официальные данные.
    Режим редактирования для сотрудников ДППиРР — по адресу с ?mode=edit */
 const EDIT_MODE = new URLSearchParams(location.search).get("mode") === "edit";
+/* Тестовый режим (?test=1): планы по горизонтам и автоматическая сводка — пока только для проверки */
+const TEST_MODE = new URLSearchParams(location.search).get("test") === "1";
 
 let cached = LIVE ? loadCache() : null;
 /* ============================================================
@@ -2078,6 +2098,75 @@ function renderListsNew(p) {
   return (p.lists || []).filter((l) => l.items.length).map((l) => `<div class="dash-block"><div class="dash-h">${esc(l.title)}</div>
     <div class="tag-cloud">${l.items.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div></div>`).join("");
 }
+/* ---- ТЕСТ: планы по горизонтам ---- */
+function quarterLabel(d = new Date()) { return ["I", "II", "III", "IV"][Math.floor(d.getMonth() / 3)] + " квартал " + d.getFullYear(); }
+function yearLabel(d = new Date()) { return "План на " + (d.getMonth() >= 9 ? d.getFullYear() + 1 : d.getFullYear()) + " год"; }
+function renderPlans(p) {
+  const st = (p.stages || []).filter((x) => F(x.name));
+  if (!st.length) return "";
+  const col = (cls, title, items) => `<div class="plan-col ${cls}"><div class="plan-h">${esc(title)}</div>${items.length
+    ? `<ul>${items.map((x) => `<li>${esc(x.name)}${F(x.date) ? `<span class="d">${esc(x.date)}</span>` : ""}</li>`).join("")}</ul>`
+    : `<div class="plan-empty">—</div>`}</div>`;
+  return `<div class="dash-block"><div class="dash-h">Планы <span class="test-badge">тест</span></div><div class="plans">
+    ${col("done", "Сделано", st.filter((x) => x.state === "done"))}
+    ${col("now", "В работе — " + quarterLabel(), st.filter((x) => x.state === "now"))}
+    ${col("next", yearLabel(), st.filter((x) => x.state === "next"))}
+  </div></div>`;
+}
+
+/* ---- ТЕСТ: сводка, которую сайт пишет сам — только из цифр таблицы ---- */
+const lc = (t) => { const s = String(t || "").trim(); return /^[А-ЯЁ][а-яё]/.test(s) && !/^[А-ЯЁ]{2}/.test(s) ? s[0].toLowerCase() + s.slice(1) : s; };
+const nf = (v) => fmt(v);
+const pctS = (v, t) => (t ? Math.round((v / t) * 100) + "%" : "");
+function autoSummary(p) {
+  const out = [];
+  /* 1. Плитки */
+  const tiles = (p.reach || []).filter((r) => F(r[1])).map((r) => {
+    const sv = splitValue(r[1]); const note = [sv.note, F(r[2]) && !/^[\d\s.,]+$/.test(F(r[2])) ? F(r[2]) : ""].filter(Boolean).join(", ");
+    return `${lc(r[0]).replace(/,\s*%\s*$/, "")} — ${sv.big}${/,\s*%\s*$/.test(r[0]) ? "%" : ""}${note ? ` (${note})` : ""}`;
+  });
+  if (tiles.length) out.push(tiles.join("; ").replace(/^./, (c) => c.toUpperCase()) + ".");
+  /* 2. Планы */
+  const st = (p.stages || []).filter((x) => F(x.name));
+  const nm = (arr) => arr.map((x) => `«${x.name}»`).join(", ");
+  const now = st.filter((x) => x.state === "now"), next = st.filter((x) => x.state === "next"), done = st.filter((x) => x.state === "done");
+  const pl = [];
+  if (done.length) pl.push(`сделано: ${nm(done)}`);
+  if (now.length) pl.push(`в работе в ${quarterLabel().replace(" квартал", " квартале")}: ${nm(now)}`);
+  if (next.length) pl.push(`${lc(yearLabel()).replace("план на", "в планах на")}: ${nm(next)}`);
+  if (pl.length) out.push(pl.join("; ").replace(/^./, (c) => c.toUpperCase()) + ".");
+  /* 3. Графики */
+  dashCharts(p).forEach((c) => {
+    const it = c.items; if (!it.length) return;
+    if (c.kind === "funnel") out.push(`${c.title}: ${it.map((o, k) => nf(o.v) + (k ? ` (${pctS(o.v, it[0].v)})` : "")).join(" → ")} — ${it.map((o) => lc(o.n)).join(" → ")}.`);
+    else if (c.kind === "share") { const t = it.reduce((a, o) => a + o.v, 0); out.push(`${c.title}: ${it.map((o) => `${lc(o.n)} — ${nf(o.v)} (${pctS(o.v, t)})`).join(", ")}.`); }
+    else if (c.kind === "schedule") out.push(`${c.title}: ${it.map((o) => `${o.n} — ${nf(o.v)}${o.d ? ` (${o.d})` : ""}`).join("; ")}.`);
+    else if (it.length >= 3) { const s = it.slice().sort((a, b) => b.v - a.v); out.push(`${c.title}: больше всего — ${s[0].n} (${nf(s[0].v)}), меньше всего — ${s[s.length - 1].n} (${nf(s[s.length - 1].v)}).`); }
+    else out.push(`${c.title}: ${it.map((o) => `${lc(o.n)} — ${nf(o.v)}`).join(", ")}.`);
+  });
+  /* 4. Таблицы: лидер и аутсайдер по числовым колонкам */
+  (p.tables || []).forEach((t) => {
+    if (t.rows.length < 3) return;
+    const parts = [];
+    t.cols.forEach((h, j) => {
+      const vals = t.rows.map((r) => ({ n: r.name, v: numCell(r.cells[j]), raw: r.cells[j] })).filter((o) => o.v !== null);
+      if (vals.length < 3) return;
+      const s = vals.slice().sort((a, b) => b.v - a.v);
+      const show = (o) => (/%$/.test(String(o.raw).trim()) ? String(o.raw).trim() : nf(o.v));
+      parts.push(`${lc(h)}: больше всего — ${s[0].n} (${show(s[0])}), меньше всего — ${s[s.length - 1].n} (${show(s[s.length - 1])})`);
+    });
+    if (parts.length) out.push(`${t.title}. ${parts.slice(0, 4).map((x) => x.replace(/^./, (c) => c.toUpperCase())).join(". ")}.`);
+  });
+  return out;
+}
+function renderAutoSummary(p) {
+  const ps = autoSummary(p);
+  if (!ps.length) return "";
+  return `<div class="dash-block"><div class="dash-h">Сводка по данным <span class="test-badge">тест</span></div>
+    <div class="auto-sum">${ps.map((x) => `<p>${esc(x)}</p>`).join("")}
+    <div class="auto-note">Текст составлен сайтом автоматически по цифрам из таблицы на ${esc(state.date)}. Ничего, кроме внесённых данных, в нём нет.</div></div></div>`;
+}
+
 function renderMoreNew(p) {
   const geo = (p.geo || []).filter((r) => F(r[1]) && String(r[1]).length > GEO_MAX);
   const prog = (p.progress || []).filter(F);
@@ -2449,7 +2538,7 @@ function renderProgram(i) {
       ${isNew(p) ? renderGeoLine(p) : ""}
     </div>
     ${F(p.conclusion) ? `<div class="dash-lead">${esc(p.conclusion)}</div>` : ""}
-    ${isNew(p) ? renderKpiTilesNew(p) + renderStepper(p) + renderDashNew(p) + renderListsNew(p) + renderMoreNew(p) : `
+    ${isNew(p) ? renderKpiTilesNew(p) + (TEST_MODE ? renderPlans(p) : renderStepper(p)) + renderDashNew(p) + renderListsNew(p) + (TEST_MODE ? renderAutoSummary(p) : "") + renderMoreNew(p) : `
     ${renderKpiTiles(p)}
     ${renderStepper(p)}
     ${renderDashCharts(p)}
@@ -2737,7 +2826,7 @@ const norm = (s) => String(s ?? "").trim().toLowerCase().replace(/ё/g, "е").re
 const dash = (s) => (s === "" ? "—" : s);
 const pad2 = (n) => String(n).padStart(2, "0");
 const STATUS_IN = { "реализуется": "active", "набирает обороты": "process", "планируется": "plan" };
-const STAGE_IN = { "выполнен": "done", "в работе": "now", "впереди": "next" };
+const STAGE_IN = { "выполнен": "done", "в работе": "now", "впереди": "next", "сделано": "done", "квартал": "now", "год": "next" };
 
 /* Даты из таблицы → ДД.ММ.ГГГГ без сдвига часового пояса */
 function fixDates(ws, X) {
