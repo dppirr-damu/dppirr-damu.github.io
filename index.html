@@ -219,17 +219,22 @@
   .ov-pill { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 13px; }
   .ov-pill b { font-family: var(--font-display); font-size: 15px; margin-right: 4px; font-feature-settings: "tnum" 1; }
   .ov-pill .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
-  .ov-group { margin-bottom: 18px; }
-  .ov-gh { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; }
-  .ov-gh .n { font-weight: 500; letter-spacing: 0; }
-  .ov-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  .ov-cards .pcard { min-height: 0; padding: 12px 14px; gap: 3px; }
-  .ov-cards .pcard-value { font-size: 24px; margin-top: 6px; }
-  .ov-cards .pcard-label { min-height: 0; font-size: 11.5px; }
+  #kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .ov-group { --g: var(--pine); --gb: #EEF3EF; --gl: #C9D9CE; background: var(--gb); border: 1px solid var(--gl); border-radius: 14px; padding: 10px 12px 12px; min-width: 0; grid-column: span var(--span, 3); }
+  .ov-group[data-g="0"] { --g: #2D5B8C; --gb: #E9EFF5; --gl: #B9CCE0; }
+  .ov-group[data-g="1"] { --g: #7B3F8C; --gb: #F3ECF5; --gl: #D8BFDF; }
+  .ov-group[data-g="2"] { --g: #1F6E43; --gb: #E8F2EC; --gl: #B5D3C0; }
+  .ov-group[data-g="3"] { --g: #7A5A12; --gb: #F3EFE6; --gl: #DCCDA8; }
+  .ov-gh { font-size: 15px; font-weight: 700; color: var(--g); margin: 0 0 8px 4px; display: flex; gap: 8px; align-items: baseline; }
+  .ov-gh .n { font-weight: 500; color: var(--muted); }
+  .ov-cards { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px; }
+  .ov-cards .pcard { min-height: 0; padding: 12px 14px; gap: 3px; border-color: transparent; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .ov-cards .pcard:hover, .ov-cards .pcard:focus-visible { border-color: var(--gl); }
+  .ov-cards .pcard-value { font-size: 26px; margin-top: 6px; color: var(--g); }
+  .ov-cards .pcard-label { min-height: 0; font-size: 12px; }
   .pcard-note { font-size: 11.5px; color: var(--ink); font-weight: 600; }
-  .pcard-stage { font-size: 11.5px; color: var(--pine); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); line-height: 1.3;
+  .pcard-stage { font-size: 12px; color: var(--ink); margin-top: 6px; padding-top: 7px; border-top: 1px solid var(--line); line-height: 1.3;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .pcard-stage::before { content: "● "; color: var(--lime); }
   .ov-progress { padding: 4px 0; }
   .ovp-row { display: grid; grid-template-columns: minmax(150px, 26%) minmax(120px, 22%) 1fr; gap: 14px; align-items: center;
     padding: 9px 16px; border-top: 1px solid var(--line); cursor: pointer; }
@@ -253,7 +258,7 @@
   .ovp-gh:first-child { border-top: none; }
   .ov-foot { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 26px; font-size: 12px; color: var(--muted); }
   .ov-foot .btn { margin-left: auto; }
-  @media (max-width: 1100px) { .ov-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 1100px) { #kpis { grid-template-columns: minmax(0, 1fr); } .ov-group { grid-column: auto; } }
   @media (max-width: 760px) {
     .ov-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ovp-row { grid-template-columns: 1fr; gap: 4px; }
@@ -1829,9 +1834,9 @@ function currentStage(p) {
 /* Направления на «Обзоре». Программа ищется по началу названия; не попавшие — в «Другие» */
 const GROUPS = [
   { title: "Обучение", names: ["Арманнан Іске", "Онлайн-курсы"] },
+  { title: "Мероприятия", names: ["Дни открытых дверей"] },
   { title: "Фронт-офисы", names: ["Единый фронт-офис", "Мобильный фронт-офис", "Единый контакт-центр"] },
   { title: "Сопровождение бизнеса", names: ["Центр поддержки", "Франшизы", "Консалтинговые компании", "Маркетплейсы", "Взаимодействие с NACOFEC", "Qazaq Suppliers Initiative"] },
-  { title: "Мероприятия", names: ["Дни открытых дверей"] },
 ];
 function groupedPrograms() {
   const used = new Set();
@@ -1861,24 +1866,28 @@ function renderKpis() {
   state.programs.forEach((p) => { byStatus[p.status] = (byStatus[p.status] || 0) + 1; });
   $("ov-strip").innerHTML = `<span class="ov-pill"><b>${n}</b>программ/проектов</span>` +
     "";
-  $("kpis").innerHTML = groupedPrograms().map((g) => `
-    <div class="ov-group"><div class="ov-gh">${esc(g.title)} <span class="n">${g.items.length}</span></div>
-    <div class="ov-cards">${g.items.map((i) => {
+  $("kpis").innerHTML = groupedPrograms().map((g) => {
+    const gi = GROUPS.findIndex((x) => x.title === g.title);
+    const cols = Math.min(g.items.length, 3);
+    return `
+    <div class="ov-group" data-g="${gi}" style="--span:${cols}"><div class="ov-gh">${esc(g.title)} <span class="n">${g.items.length}</span></div>
+    <div class="ov-cards" style="--cols:${cols}">${g.items.map((i) => {
       const p = state.programs[i];
       const m = mainMetric(p);
       const s = STATUS[p.status] || STATUS.unknown;
       const v = m ? splitValue(m.value) : null;
-      const cur = currentStage(p);
+      const cur = currentStage(p).replace(/^В работе: /, "").replace(/^В планах: /, "Далее: ").replace(/^Запланированное выполнено$/, "Все этапы выполнены");
       return `
       <button class="pcard" type="button" data-card="${i}" aria-label="Открыть: ${esc(p.name)}">
-        <div class="pcard-top"><span class="idx">${String(i + 1).padStart(2, "0")}</span><span>${esc(p.name)}</span></div>
+        <div class="pcard-top"><span>${esc(p.name)}</span></div>
         ${p.status !== "active" ? `<span class="chip ${s.cls}">${s.label}</span>` : ""}
         <div class="pcard-value${m ? "" : " empty"}">${v ? esc(v.big) : "—"}</div>
         <div class="pcard-label">${m ? esc(m.label) : "Показатели уточняются"}</div>
         ${v && v.note ? `<div class="pcard-note">${esc(v.note)}</div>` : ""}
         ${cur !== "—" ? `<div class="pcard-stage">${esc(cur)}</div>` : ""}
       </button>`;
-    }).join("")}</div></div>`).join("");
+    }).join("")}</div></div>`;
+  }).join("");
   $("kpis").querySelectorAll("[data-card]").forEach((b) => { b.onclick = () => go(+b.dataset.card); });
 }
 
