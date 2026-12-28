@@ -3047,12 +3047,18 @@ function parseWorkbook(wb, X) {
       return cell && cell.l && cell.l.Target ? String(cell.l.Target).trim() : "";
     };
     if (norm(sheetName) === "перевод") {
-      /* A — русский текст, B — казахский; первая строка — заголовки */
+      /* A — русский текст, B — казахский (ручной перевод, главный);
+         D — русский текст без ручного перевода (собирается формулой), E — машинный перевод Google.
+         Первая строка — заголовки */
+      const auto = {};
       rows.forEach((r, k) => {
         if (!k) return;
         const ru = String(r[0] ?? "").trim(), kz = String(r[1] ?? "").trim();
         if (ru && kz) data.dict[tkey(ru)] = kz;
+        const ru2 = String(r[3] ?? "").trim(), kz2 = String(r[4] ?? "").trim();
+        if (ru2 && kz2 && !/^#|^Loading/i.test(kz2)) auto[tkey(ru2)] = kz2;
       });
+      for (const k in auto) if (!(k in data.dict)) data.dict[k] = auto[k];
       return;
     }
     if (norm(sheetName) === "сводка") {
