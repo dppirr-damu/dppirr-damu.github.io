@@ -108,6 +108,11 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); flex-shrink: 0; }
+  .lang-switch button { border: 0; background: none; padding: 6px 9px; font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; letter-spacing: .03em; }
+  .lang-switch button[aria-pressed="true"] { background: var(--pine); color: #fff; }
+  .kz-missing { margin-top: 18px; padding: 12px 14px; border: 1px dashed var(--amber); border-radius: 10px; background: var(--amber-bg); font-size: 12px; }
+  .kz-missing textarea { width: 100%; min-height: 140px; margin-top: 8px; font: 12px/1.4 var(--font); }
   .date-chip {
     font-size: 12px; color: var(--muted);
     border: 1px solid var(--line); border-radius: 20px; padding: 4px 12px;
@@ -654,6 +659,7 @@
       <button class="burger" id="burger" aria-label="Открыть меню">☰</button>
       <h1 id="view-title">Обзор портфеля</h1>
       <div class="top-right">
+        <span class="lang-switch" role="group" aria-label="Язык сайта"><button type="button" data-lang="ru" aria-pressed="true">РУС</button><button type="button" data-lang="kz" aria-pressed="false">ҚАЗ</button></span>
         <span class="src-chip" id="src-chip" hidden></span>
         <span class="date-chip">Данные на <b id="top-date">—</b></span>
         <button class="btn" id="btn-refresh" type="button" title="Загрузить свежие данные из таблицы" hidden>↻ <span class="btn-text">Обновить</span></button>
@@ -1626,6 +1632,215 @@ const STORE_KEY = "damu-panel-v2";
    ДВИЖОК ПРИЛОЖЕНИЯ
    ============================================================ */
 
+/* ============================================================
+   ЯЗЫК САЙТА: русский / казахский
+   ────────────────────────────────────────────────────────────
+   Интерфейс переводится словарём UI_KZ ниже.
+   Тексты из таблицы — листом «Перевод» (A — русский, B — казахский).
+   Нет перевода — показывается русский текст.
+   ============================================================ */
+const LANG_KEY = "dppirr-lang";
+let LANG = (() => {
+  const q = location.search.match(/[?&]lang=(ru|kz)/);
+  if (q) return q[1];
+  try { return localStorage.getItem(LANG_KEY) === "kz" ? "kz" : "ru"; } catch { return "ru"; }
+})();
+const tkey = (s) => String(s ?? "").replace(/[\s\u00a0]+/g, " ").trim().toLowerCase();
+
+const UI_KZ = {
+  "Нефинансовая поддержка": "Қаржылық емес қолдау",
+  "Портфель": "Портфель",
+  "Обзор": "Шолу",
+  "Программы/проекты": "Бағдарламалар/жобалар",
+  "Обновляется из таблицы автоматически": "Кестеден автоматты түрде жаңартылады",
+  "Обновляется еженедельно": "Апта сайын жаңартылады",
+  "Обзор портфеля": "Портфельге шолу",
+  "Загрузка таблицы…": "Кесте жүктелуде…",
+  "Таблица недоступна · данные из файла": "Кесте қолжетімсіз · деректер файлдан",
+  "Данные на": "Деректер:",
+  "Обновить": "Жаңарту",
+  "Импорт": "Импорт",
+  "Экспорт": "Экспорт",
+  "программ/проектов": "бағдарлама/жоба",
+  "Обучение": "Оқыту",
+  "Мероприятия": "Іс-шаралар",
+  "Фронт-офисы": "Фронт-офистер",
+  "Сопровождение бизнеса": "Бизнесті сүйемелдеу",
+  "Другие": "Басқалар",
+  "Далее": "Келесі",
+  "Все этапы выполнены": "Барлық кезеңдер орындалды",
+  "Планы": "Жоспарлар",
+  "Сделано": "Орындалды",
+  "что в работе сейчас и что запланировано · нажмите, чтобы открыть": "қазір не жұмыста және не жоспарланған · ашу үшін басыңыз",
+  "Выгрузка данных": "Деректерді түсіру",
+  "текст, таблица или презентация — по всем программам/проектам": "мәтін, кесте немесе презентация — барлық бағдарламалар/жобалар бойынша",
+  "Выгрузить данные: текст, таблица, презентация": "Деректерді түсіру: мәтін, кесте, презентация",
+  "Только для просмотра · «—» — значение не подтверждено · данные ведёт ДППиРР, по вопросам о цифрах обращайтесь в департамент":
+    "Тек қарауға арналған · «—» — мән расталмаған · деректерді ДППиРР жүргізеді, сандар бойынша сұрақтарды департаментке жолдаңыз",
+  "Статус программ нефинансовой поддержки Фонда «Даму» · ведёт ДППиРР · «—» — значение не подтверждено":
+    "«Даму» қорының қаржылық емес қолдау бағдарламаларының мәртебесі · ДППиРР жүргізеді · «—» — мән расталмаған",
+  "Открыть таблицу": "Кестені ашу",
+  "Изменить дату": "Күнді өзгерту",
+  "Навигация по панели": "Панель навигациясы",
+  "Открыть меню": "Мәзірді ашу",
+  "Язык сайта": "Сайт тілі",
+  "Загрузить свежие данные из таблицы": "Кестеден жаңа деректерді жүктеу",
+  "Загрузить данные из JSON-файла": "JSON-файлдан деректерді жүктеу",
+  "Скачать текущие данные в JSON": "Ағымдағы деректерді JSON-ға жүктеп алу",
+  "Открыть": "Ашу",
+  "Реализуется": "Іске асырылуда",
+  "Набирает обороты": "Қарқын алуда",
+  "Планируется": "Жоспарлануда",
+  "Статус не указан": "Мәртебесі көрсетілмеген",
+  "Редактировать": "Өңдеу",
+  "Всего": "Барлығы",
+  "Подробно: условия и ход реализации": "Толығырақ: шарттары және іске асыру барысы",
+  "Показать фотографии": "Фотосуреттерді көрсету",
+  "Скрыть фотографии": "Фотосуреттерді жасыру",
+  "Открыть папку целиком": "Бүкіл қалтаны ашу",
+  "В папке пока нет фотографий.": "Қалтада әзірге фотосурет жоқ.",
+  "Фотографии": "Фотосуреттер",
+  "Оценок «отлично» / «хорошо»": "«Өте жақсы» / «жақсы» бағалары",
+  "Показатели уточняются": "Көрсеткіштер нақтылануда",
+  "Выгрузка данных по программе/проекту": "Бағдарлама/жоба бойынша деректерді түсіру",
+  "Выгрузка данных по всем программам/проектам": "Барлық бағдарламалар/жобалар бойынша деректерді түсіру",
+  "Данные в тексте": "Деректер мәтінмен",
+  "Данные в таблице": "Деректер кестемен",
+  "Данные в презентации": "Деректер презентациямен",
+  "Готовый текст для письма, справки, пресс-релиза или интервью. Копируется в Word с форматированием.":
+    "Хатқа, анықтамаға, баспасөз релизіне немесе сұхбатқа арналған дайын мәтін. Word-қа пішімімен көшіріледі.",
+  "Все показатели одной таблицей: статус, охват, география и разрезы. Вставляется в Excel или Word, скачивается в .xlsx.":
+    "Барлық көрсеткіштер бір кестеде: мәртебе, қамту, география және бөліністер. Excel немесе Word-қа қойылады, .xlsx болып жүктеледі.",
+  "Слайды в зелёных цветах Фонда: титульный, сводный и по слайду на программу/проект с ключевыми цифрами и диаграммой.":
+    "Қордың жасыл түстеріндегі слайдтар: титулдық, жиынтық және әр бағдарламаға/жобаға негізгі сандар мен диаграммасы бар бір слайд.",
+  "Скопировать": "Көшіру",
+  "Скачать Excel (.xlsx)": "Excel жүктеп алу (.xlsx)",
+  "Скачать для Word": "Word үшін жүктеп алу",
+  "Скачать PowerPoint (.pptx)": "PowerPoint жүктеп алу (.pptx)",
+  "Готовлю презентацию…": "Презентация дайындалуда…",
+  "Данные обновлены из таблицы": "Деректер кестеден жаңартылды",
+  "Не удалось загрузить таблицу — показаны последние доступные данные": "Кестені жүктеу мүмкін болмады — соңғы қолжетімді деректер көрсетілді",
+  "Скопировано — вставьте в Word, Excel или письмо (Ctrl+V)": "Көшірілді — Word, Excel немесе хатқа қойыңыз (Ctrl+V)",
+  "Не удалось скопировать — выделите текст вручную": "Көшіру мүмкін болмады — мәтінді қолмен белгілеңіз",
+  "Файл Excel скачан": "Excel файлы жүктелді",
+  "Презентация скачана": "Презентация жүктелді",
+  "Не удалось сформировать Excel — проверьте интернет и повторите": "Excel құру мүмкін болмады — интернетті тексеріп, қайталаңыз",
+  "Не удалось сформировать презентацию — проверьте интернет и повторите": "Презентация құру мүмкін болмады — интернетті тексеріп, қайталаңыз",
+  "ДППиРР — Пульт нефинансовой поддержки": "ДППиРР — Қаржылық емес қолдау пульті",
+  "Фонд «Даму»": "«Даму» қоры",
+  "Программы/проекты нефинансовой поддержки Фонда «Даму»": "«Даму» қорының қаржылық емес қолдау бағдарламалары/жобалары",
+};
+const UI_MAP = new Map(Object.entries(UI_KZ).map(([k, v]) => [tkey(k), v]));
+let DATA_KZ = new Map();
+function setDict(dict) { DATA_KZ = new Map(Object.entries(dict || {})); }
+
+const trExact = (s) => { const k = tkey(s); return UI_MAP.get(k) ?? DATA_KZ.get(k); };
+const trQ = (s) => s.replace(/\b(I|II|III|IV) квартал (\d{4})/g, "$2 жылғы $1 тоқсан");
+const TR_RULES = [
+  [/^Планы: (.+) и (\d{4}) год$/, (m) => `Жоспарлар: ${trQ(m[1])} және ${m[2]} жыл`],
+  [/^В работе — (.+)$/, (m) => `Жұмыста — ${trQ(m[1])}`],
+  [/^План на (\d{4}) год$/, (m) => `${m[1]} жылға арналған жоспар`],
+  [/^(I|II|III|IV) квартал (\d{4})$/, (m) => `${m[2]} жылғы ${m[1]} тоқсан`],
+  [/^Программа\/проект (\d+) из (\d+)$/, (m) => `Бағдарлама/жоба ${m[1]} / ${m[2]}`],
+  [/^Google Таблица · (.+)$/, (m) => `Google кесте · ${m[1]}`],
+  [/^Таблица недоступна · копия от (.+)$/, (m) => `Кесте қолжетімсіз · ${m[1]} көшірмесі`],
+  [/^(.+) — ДППиРР$/, (m) => `${tr(m[1])} — ДППиРР`],
+];
+/* Перевод одной строки: целиком → по правилу → по частям (« · », «: », « — ») */
+function tr(s) {
+  if (LANG !== "kz" || !s || !/[А-Яа-яЁё]/.test(s)) return s;
+  const lead = s.match(/^[\s▾▴↻⇪⇓←●]*/)[0];
+  const trail = s.slice(lead.length).match(/[\s↗→—:]*$/)[0];
+  const core = s.slice(lead.length, s.length - trail.length);
+  if (!core) return s;
+  let out = trExact(core);
+  if (out == null) for (const [re, f] of TR_RULES) { const m = core.match(re); if (m) { out = f(m); break; } }
+  if (out == null) {
+    const parts = core.split(/( · |: | — )/);
+    if (parts.length > 1) {
+      let hit = false;
+      const res = parts.map((x, i) => { if (i % 2) return x; const t = trExact(x); if (t != null) { hit = true; return t; } return x; }).join("");
+      if (hit) out = res;
+    }
+  }
+  return out == null ? s : lead + out + trail;
+}
+
+/* Перевод страницы: текст и подписи (aria-label, title). Оригинал запоминается,
+   чтобы при возврате на русский восстановить его без перерисовки. */
+const TXT_ORIG = new WeakMap(), ATTR_ORIG = new WeakMap();
+const TR_ATTRS = ["aria-label", "title", "placeholder", "alt"];
+let titleRu = document.title, titleKz = null;
+function translatePage() {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    const p = n.parentElement;
+    if (!p || p.closest("script,style,textarea")) continue;
+    const cur = n.nodeValue, rec = TXT_ORIG.get(n);
+    const ru = rec && cur === rec.kz ? rec.ru : cur;
+    const want = LANG === "kz" ? tr(ru) : ru;
+    if (want !== cur) n.nodeValue = want;
+    TXT_ORIG.set(n, { ru, kz: want });
+  }
+  document.body.querySelectorAll("[aria-label],[title],[placeholder],[alt]").forEach((el) => {
+    let m = ATTR_ORIG.get(el);
+    if (!m) { m = {}; ATTR_ORIG.set(el, m); }
+    TR_ATTRS.forEach((a) => {
+      if (!el.hasAttribute(a)) return;
+      const cur = el.getAttribute(a), rec = m[a];
+      const ru = rec && cur === rec.kz ? rec.ru : cur;
+      const want = LANG === "kz" ? tr(ru) : ru;
+      if (want !== cur) el.setAttribute(a, want);
+      m[a] = { ru, kz: want };
+    });
+  });
+  if (document.title !== titleKz) titleRu = document.title;
+  titleKz = LANG === "kz" ? tr(titleRu) : titleRu;
+  if (document.title !== titleKz) document.title = titleKz;
+  document.documentElement.lang = LANG === "kz" ? "kk" : "ru";
+}
+let trPending = false;
+function scheduleTranslate() {
+  if (trPending) return;
+  trPending = true;
+  requestAnimationFrame(() => { trPending = false; translatePage(); });
+}
+function setLang(l) {
+  LANG = l === "kz" ? "kz" : "ru";
+  try { localStorage.setItem(LANG_KEY, LANG); } catch {}
+  document.querySelectorAll(".lang-switch [data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+  translatePage();
+  renderMissing();
+}
+/* Режим проверки (?test=1): список текстов из таблицы без перевода — для листа «Перевод» */
+function renderMissing() {
+  const old = document.getElementById("kz-missing");
+  if (old) old.remove();
+  if (!TEST_MODE || LANG !== "kz" || !state || !state.programs) return;
+  const seen = new Set(), miss = [];
+  const walk = (v) => {
+    if (typeof v === "string") {
+      const s = v.replace(/[\s\u00a0]+/g, " ").trim();
+      if (s && /[А-Яа-яЁё]/.test(s) && !/^https?:/.test(s) && !seen.has(s) && trExact(s) == null) { seen.add(s); miss.push(s); }
+    } else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => { if (!["status", "state", "kind", "hide"].includes(k)) walk(x); });
+  };
+  walk(state.programs);
+  const box = document.createElement("div");
+  box.id = "kz-missing";
+  box.className = "kz-missing";
+  box.innerHTML = `<b>Тексты без перевода: ${miss.length}</b> — скопируйте в столбец A листа «Перевод» и впишите перевод в столбец B.<textarea readonly></textarea>`;
+  box.querySelector("textarea").value = miss.join("\n");
+  const foot = document.querySelector("#view-overview .ov-foot");
+  if (foot) foot.after(box);
+}
+function initLang() {
+  document.querySelectorAll(".lang-switch [data-lang]").forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
+  new MutationObserver(scheduleTranslate).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+  setLang(LANG);
+}
+
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -1792,6 +2007,7 @@ function parseNum(v) {
 
 /* ---- Общий рендер ---- */
 function renderAll(keepScroll) {
+  setDict(state.dict);
   $("side-date").textContent = state.date;
   $("top-date").textContent = state.date;
   renderNav();
@@ -1799,6 +2015,7 @@ function renderAll(keepScroll) {
   renderSummary();
   mountBrief($("overview-brief"), state.programs.map((_, i) => i), "overview");
   applyRoute(keepScroll);
+  if (typeof renderMissing === "function" && document.querySelector(".lang-switch")) renderMissing();
 }
 
 function renderNav() {
@@ -2817,7 +3034,7 @@ function cellText(v, plain) {
 }
 
 function parseWorkbook(wb, X) {
-  const data = { date: "—", kpi: { participants: "—", regions: "—" }, programs: [] };
+  const data = { date: "—", kpi: { participants: "—", regions: "—" }, programs: [], dict: {} };
   const progs = [];
   wb.SheetNames.forEach((sheetName) => {
     const ws = wb.Sheets[sheetName];
@@ -2829,6 +3046,15 @@ function parseWorkbook(wb, X) {
       const cell = ws[X.utils.encode_cell({ r: r0 + k, c })];
       return cell && cell.l && cell.l.Target ? String(cell.l.Target).trim() : "";
     };
+    if (norm(sheetName) === "перевод") {
+      /* A — русский текст, B — казахский; первая строка — заголовки */
+      rows.forEach((r, k) => {
+        if (!k) return;
+        const ru = String(r[0] ?? "").trim(), kz = String(r[1] ?? "").trim();
+        if (ru && kz) data.dict[tkey(ru)] = kz;
+      });
+      return;
+    }
     if (norm(sheetName) === "сводка") {
       rows.forEach((r) => {
         const k = norm(r[0]), v = dash(cellText(r[1]));
@@ -2963,6 +3189,7 @@ if (EDIT_MODE) {
 }
 
 renderAll();
+initLang();
 if (LIVE) loadSheet(false);
 loadPhotoIndex();
 if (SHEET.photosApi) setInterval(loadPhotoIndex, 10 * 60e3);
